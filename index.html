@@ -1,0 +1,2163 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aducción Agua de Mar 2° Línea — Planta Junín (Vista 3D Interactiva)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #070b14;
+      color: #e2e8f0;
+    }
+    .font-mono-tech {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    #canvas-container {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: grab;
+    }
+    #canvas-container:active {
+      cursor: grabbing;
+    }
+    #scene-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    /* Etiquetas 3D proyectadas en pantalla */
+    .label-3d {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      pointer-events: auto;
+      cursor: pointer;
+      user-select: none;
+      transition: opacity 0.2s ease, transform 0.15s ease;
+      z-index: 15;
+    }
+    .label-3d:hover {
+      transform: translate(-50%, -106%) scale(1.04);
+      z-index: 25;
+    }
+    /* Indicadores dinámicos de estado debajo de cada válvula */
+    .valve-status-3d {
+      position: absolute;
+      transform: translate(-50%, 6px);
+      pointer-events: none;
+      user-select: none;
+      transition: opacity 0.15s ease;
+      z-index: 14;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.5);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(71, 85, 105, 0.75);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 antialiased selection:bg-sky-500/30 selection:text-sky-200">
+  <div class="relative w-full h-screen overflow-hidden flex flex-col">
+
+    <!-- Barra Superior: Identificación y Navegación de Pasos Operacionales -->
+    <header class="z-30 bg-slate-900/95 backdrop-blur-md border-b border-slate-800 px-3 py-2.5 lg:px-5">
+      <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-2.5">
+        <div class="flex items-start sm:items-center justify-between gap-3">
+          <div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono-tech font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30">
+                PLANTA JUNÍN · CHINQUI
+              </span>
+              <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono-tech font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                OPERACIÓN 05 FEB 2027
+              </span>
+              <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono-tech text-slate-400 bg-slate-800/80 border border-slate-700/70">
+                Q = 102 L/s · P = 61,06 bar · V = 755,3 m³ · L = 31,4 km
+              </span>
+            </div>
+            <h1 class="text-sm sm:text-base font-semibold text-white tracking-tight mt-0.5">
+              Aducción Agua de Mar 2° Línea — Esquema 3D Interactivo (Etapas P0–P5)
+            </h1>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            <button
+              id="toggle-labels-btn"
+              type="button"
+              class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-sky-500/20 text-sky-200 border border-sky-500/40 hover:bg-sky-500/30 transition"
+              title="Mostrar u ocultar etiquetas 3D"
+            >
+              Etiquetas: ON
+            </button>
+            <button
+              id="toggle-hud-btn"
+              type="button"
+              class="xl:hidden px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition"
+            >
+              Panel
+            </button>
+          </div>
+        </div>
+
+        <!-- Selector de 6 Pasos Operacionales + Anterior / Siguiente -->
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-1.5">
+          <div class="flex items-center gap-1 shrink-0">
+            <button
+              id="prev-step-btn"
+              type="button"
+              class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition disabled:opacity-40"
+            >
+              ← Anterior
+            </button>
+            <button
+              id="next-step-btn"
+              type="button"
+              class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-sky-600 hover:bg-sky-500 text-white border border-sky-400/50 transition disabled:opacity-40"
+            >
+              Siguiente →
+            </button>
+          </div>
+
+          <div id="step-buttons" class="grid grid-cols-2 sm:grid-cols-6 gap-1">
+            <button data-step="0" type="button" class="step-btn px-2 py-1.5 rounded-lg border text-[11px] text-left transition">
+              <span class="font-mono-tech font-bold">P0</span> Previa
+            </button>
+            <button data-step="1" type="button" class="step-btn px-2 py-1.5 rounded-lg border text-[11px] text-left transition">
+              <span class="font-mono-tech font-bold">P1</span> TK al 30%
+            </button>
+            <button data-step="2" type="button" class="step-btn px-2 py-1.5 rounded-lg border text-[11px] text-left transition">
+              <span class="font-mono-tech font-bold">P2</span> Desagüe
+            </button>
+            <button data-step="3" type="button" class="step-btn px-2 py-1.5 rounded-lg border text-[11px] text-left transition">
+              <span class="font-mono-tech font-bold">P3</span> Piezas "Y"
+            </button>
+            <button data-step="4" type="button" class="step-btn px-2 py-1.5 rounded-lg border text-[11px] text-left transition">
+              <span class="font-mono-tech font-bold">P4</span> Rep. 12 ¾"
+            </button>
+            <button data-step="5" type="button" class="step-btn px-2 py-1.5 rounded-lg border text-[11px] text-left transition">
+              <span class="font-mono-tech font-bold">P5</span> Atravieso A-514
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Escena 3D Principal -->
+    <main class="relative flex-1 w-full h-full overflow-hidden">
+      <div id="canvas-container">
+        <canvas id="scene-canvas"></canvas>
+        <!-- Capa de etiquetas HTML proyectadas desde coordenadas 3D -->
+        <div id="labels-layer" class="absolute inset-0 pointer-events-none overflow-hidden"></div>
+      </div>
+
+      <!-- Barra Inferior: Accesos Rápidos de Cámara y Leyenda de Colores Reales -->
+      <div class="z-20 absolute bottom-3 left-3 right-3 flex flex-col xl:flex-row xl:items-end justify-between gap-2 pointer-events-none">
+        <div class="pointer-events-auto flex flex-wrap items-center gap-1.5 bg-slate-900/92 backdrop-blur-md p-2 rounded-xl border border-slate-800 shadow-xl max-w-full">
+          <span class="text-[11px] font-mono-tech uppercase tracking-wider text-slate-400 px-1 hidden sm:inline">
+            Vistas:
+          </span>
+          <button data-cam="overview" type="button" class="cam-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-sky-500/25 text-sky-200 border border-sky-400 transition">
+            Vista General Planta
+          </button>
+          <button data-cam="coast_eb0_eb1" type="button" class="cam-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800/90 text-slate-200 border border-slate-700 hover:bg-slate-700 transition">
+            Captación EB-0 → EB-1 (54 m)
+          </button>
+          <button data-cam="cliff_eb1_eb2" type="button" class="cam-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800/90 text-slate-200 border border-slate-700 hover:bg-slate-700 transition">
+            Acantilado EB-1 → EB-2 (668 m)
+          </button>
+          <button data-cam="eb2_tk" type="button" class="cam-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800/90 text-slate-200 border border-slate-700 hover:bg-slate-700 transition">
+            Sector EB-2, Machón y TK
+          </button>
+          <button data-cam="head_y" type="button" class="cam-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800/90 text-slate-200 border border-slate-700 hover:bg-slate-700 transition">
+            Empalme Cabecera ("Y" Ø16")
+          </button>
+          <button data-cam="v2_pond" type="button" class="cam-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800/90 text-slate-200 border border-slate-700 hover:bg-slate-700 transition">
+            Venteos + T 10" + Piscina
+          </button>
+          <button data-cam="crossing_514" type="button" class="cam-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800/90 text-slate-200 border border-slate-700 hover:bg-slate-700 transition">
+            Atravieso Ruta A-514
+          </button>
+          <button data-cam="terminal_y" type="button" class="cam-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800/90 text-slate-200 border border-slate-700 hover:bg-slate-700 transition">
+            Empalme KM 7+500 ("Y" Ø14")
+          </button>
+          <button data-cam="summit" type="button" class="cam-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800/90 text-slate-200 border border-slate-700 hover:bg-slate-700 transition">
+            Cumbre KM 9+800 (1.212 m)
+          </button>
+        </div>
+
+        <!-- Leyenda de líneas por color del levantamiento real -->
+        <div class="pointer-events-auto hidden md:flex flex-wrap items-center gap-3 bg-slate-900/92 backdrop-blur-md px-3 py-2 rounded-xl border border-slate-800 shadow-xl text-[11px] text-slate-300">
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+            EB-0→EB-1 HDPE 500
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-lime-400"></span>
+            EB-1→TK (Verde)
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+            Succión EB-2→TK (Roja)
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-orange-400"></span>
+            Bypass (Naranja)
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+            Línea 1 Ø12¾" (Amarilla)
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-pink-400"></span>
+            Drenaje V-2→TK (Rosada)
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span>
+            Línea 2 Ø16"/14" (Azul)
+          </span>
+        </div>
+      </div>
+
+      <!-- Panel Lateral Derecho: Cronograma Operacional + Ficha Técnica Interactiva -->
+      <aside
+        id="telemetry-panel"
+        class="z-20 absolute top-3 right-3 bottom-16 w-[calc(100vw-1.5rem)] sm:w-96 flex flex-col gap-2.5 overflow-y-auto pointer-events-none"
+      >
+        <!-- Tarjeta del Paso Operacional Activo -->
+        <div class="pointer-events-auto bg-slate-900/94 backdrop-blur-md border border-slate-800 rounded-xl p-3.5 shadow-2xl">
+          <div class="flex items-start justify-between gap-2 border-b border-slate-800 pb-2 mb-2.5">
+            <div>
+              <span id="phase-time" class="text-[10px] font-mono-tech uppercase tracking-wider text-sky-400">
+                CONDICIÓN BASE · PREVIO A DETENCIÓN
+              </span>
+              <h2 id="phase-title" class="text-sm font-semibold text-white mt-0.5">
+                Paso 0: Operación Normal Previa
+              </h2>
+            </div>
+            <span id="phase-badge" class="px-2 py-0.5 rounded-full text-[10px] font-mono-tech font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shrink-0">
+              EN SERVICIO
+            </span>
+          </div>
+
+          <p id="phase-summary" class="text-xs text-slate-300 leading-relaxed mb-3">
+            Línea 1 (amarilla, Ø12 ¾") impulsando agua de mar a 102 L/s y ~61,06 bar hacia piscina de Chinqui (31,4 km desde EB-2, cota 1.145 m). Sistema costero activo: Captación (-1,25 m) → EB-0 (BMS 380V) → HDPE 500 mm (420 m) → EB-1 (54 m, MX 4160V) → Acantilado (1,68 km) → TK EB-2 (668 m).
+          </p>
+
+          <!-- Indicadores hidráulicos en tiempo real -->
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div class="bg-slate-950/85 border border-slate-800/90 rounded-lg p-2">
+              <div class="text-[10px] text-slate-400 uppercase font-mono-tech">Nivel TK 450 m³</div>
+              <div id="tk-readout" class="text-sm font-mono-tech font-semibold text-teal-300 mt-0.5">72% (~324 m³)</div>
+              <div id="tk-sub" class="text-[10px] text-slate-400 mt-0.5">Margen mín. seguridad: 30%</div>
+            </div>
+
+            <div class="bg-slate-950/85 border border-slate-800/90 rounded-lg p-2">
+              <div class="text-[10px] text-slate-400 uppercase font-mono-tech">Volumen Drenaje Total</div>
+              <div id="drain-readout" class="text-sm font-mono-tech font-semibold text-amber-300 mt-0.5">755,3 m³</div>
+              <div id="drain-sub" class="text-[10px] text-slate-400 mt-0.5">576,8 (7+500) + 178,5 (9+800)</div>
+            </div>
+
+            <div class="bg-slate-950/85 border border-slate-800/90 rounded-lg p-2">
+              <div class="text-[10px] text-slate-400 uppercase font-mono-tech">Envío a Chinqui</div>
+              <div id="chinqui-readout" class="text-sm font-mono-tech font-semibold text-emerald-300 mt-0.5">102 L/s · 61,06 bar</div>
+              <div id="chinqui-sub" class="text-[10px] text-slate-400 mt-0.5">Destino KM 31+400 (1.145 m)</div>
+            </div>
+
+            <div class="bg-slate-950/85 border border-slate-800/90 rounded-lg p-2">
+              <div class="text-[10px] text-slate-400 uppercase font-mono-tech">Piscina Excavada Tierra</div>
+              <div id="pond-readout" class="text-sm font-mono-tech font-semibold text-sky-300 mt-0.5">En Espera (Seca)</div>
+              <div id="pond-sub" class="text-[10px] text-slate-400 mt-0.5">T + Válv. Mariposa 10" (87 m V-2)</div>
+            </div>
+          </div>
+
+          <!-- Lista de verificación operativa del paso -->
+          <div class="mt-2.5 pt-2 border-t border-slate-800/90">
+            <div class="text-[10px] font-mono-tech uppercase tracking-wider text-slate-400 mb-1">
+              Acciones Clave de Maniobra:
+            </div>
+            <ul id="phase-checklist" class="text-[11px] text-slate-300 space-y-1 list-disc pl-4">
+              <li>Impulsión activa desde EB-2 hacia machón en "L" y Línea 1 (Ø12 ¾").</li>
+              <li>Válvula de bypass naranja entre llenado verde y succión roja CERRADA.</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Ficha Técnica del Componente 3D Seleccionado -->
+        <div class="pointer-events-auto bg-slate-900/94 backdrop-blur-md border border-slate-800 rounded-xl p-3.5 shadow-2xl">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="text-[10px] font-mono-tech uppercase tracking-wider text-slate-400">
+                Ficha Técnica (Clic en pieza o etiqueta)
+              </span>
+              <h3 id="comp-name" class="text-sm font-semibold text-white mt-0.5">
+                TK Agua Mar EB-2 (450 m³) y Colectores HDPE
+              </h3>
+            </div>
+            <span id="comp-state" class="px-2 py-0.5 rounded text-[10px] font-mono-tech font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shrink-0">
+              OPERATIVO
+            </span>
+          </div>
+
+          <div id="comp-specs" class="text-[11px] font-mono-tech text-sky-300 bg-slate-950/75 border border-slate-800 rounded-lg px-2.5 py-1.5 mt-2">
+            Capacidad: 450 m³ · Objetivo pre-parada: 30% (~135 m³) · Margen libre: ~315 m³
+          </div>
+
+          <p id="comp-notes" class="text-xs text-slate-300 leading-relaxed mt-2">
+            Alimentado por la parte superior mediante línea verde desde EB-1 y drenado en parada desde Venteo N°2 (KM 0+420) por línea rosada HDPE hacia su corona superior. Succión inferior roja directa desde EB-2 con bypass naranja cerrado.
+          </p>
+        </div>
+      </aside>
+
+      <!-- Notificación flotante no invasiva -->
+      <div
+        id="toast-banner"
+        class="z-30 fixed bottom-20 left-1/2 -translate-x-1/2 bg-slate-900/95 border border-sky-500/40 text-sky-100 text-xs px-4 py-2 rounded-full shadow-lg transition-opacity duration-300 opacity-0 pointer-events-none"
+      >
+        Listo
+      </div>
+    </main>
+  </div>
+
+  <script>
+    /**
+     * Esquema 3D Interactivo: Aducción Agua de Mar 2° Línea — Planta Junín
+     * Perfil topográfico completo calibrado con Google Earth:
+     * - Captación (-1,25 m) -> EB-0 (BMS 380V / Sala 100) -> HDPE 500 mm (420 m) -> EB-1 (54 m, MX 4160V)
+     * - Acantilado Junín (1,68 km, +627 m) -> EB-2 y TK 450 m³ (668 m)
+     * - Cruce Ruta A-514 (688 m) -> Cumbre KM 9+800 (1.212 m) -> Piscina Chinqui KM 31+400 (1.145 m)
+     */
+    (function () {
+      // =========================================================================
+      // 1. DATOS DE LOS 6 PASOS OPERACIONALES (P0 A P5)
+      // =========================================================================
+      const STEPS_DATA = {
+        0: {
+          time: "CONDICIÓN BASE · PREVIO A 05 FEB 2027",
+          title: "Paso 0: Operación Normal Previa",
+          badge: "EN SERVICIO",
+          badgeClass: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
+          summary:
+            "Línea 1 (amarilla, Ø12 ¾\") impulsando agua de mar a 102 L/s y ~61,06 bar hacia piscina de Chinqui (31,4 km desde EB-2, cota 1.145 m). Sistema costero activo: Captación (-1,25 m) → EB-0 (BMS 380V) → HDPE 500 mm (420 m) → EB-1 (54 m, MX 4160V) → Acantilado (1,68 km) → TK EB-2 (668 m).",
+          tkLevel: 0.72,
+          tkReadout: "72% (~324 m³)",
+          tkSub: "Alimentación verde EB-1 activa",
+          drainReadout: "755,3 m³ (En Línea)",
+          drainSub: "576,8 (7+500) + 178,5 (9+800)",
+          chinquiReadout: "102 L/s · 61,06 bar",
+          chinquiSub: "Hacia Chinqui KM 31+400 (1.145 m)",
+          pondLevel: 0.04,
+          pondReadout: "Seca / Disponible",
+          pondSub: "Excavación con pretiles de tierra",
+          checklist: [
+            "Impulsión activa desde EB-0 (BMS 380V) → EB-1 (MX 4160V) → TK 450 m³ → EB-2 → machón en 'L' y Línea 1 (Ø12 ¾\").",
+            "Succión roja directa entre muro norte de EB-2 y base del TK; bypass naranja CERRADO.",
+            "Atravieso Ruta A-514 (688 m s.n.m.) aún sin ejecutar (etapa futura P5)."
+          ],
+          activeFlows: ["sea_to_eb0", "eb0_to_eb1", "eb1_to_tk", "tk_to_eb2", "eb2_to_machon", "machon_to_head", "line1_main", "line1_to_chinqui"],
+          showNewFittings: false,
+          showCrossingA514: false,
+          valves: {
+            bypass_tk: { state: "CLOSED", color: 0xef4444, label: "CERRADA (BYPASS NARANJA)" },
+            existing_1275: { state: "OPEN", color: 0x10b981, label: "ABIERTA (EXISTENTE)" },
+            venteo_1_valve: { state: "CLOSED", color: 0xef4444, label: "CERRADA (VENTEO N°1)" },
+            venteo_2_valve: { state: "CLOSED", color: 0xef4444, label: "CERRADA (DRENAJE V-2)" },
+            head_1275_600: { state: "HIDDEN", color: 0x64748b, label: "NO MONTADA AÚN" },
+            head_16_600: { state: "HIDDEN", color: 0x64748b, label: "NO MONTADA AÚN" },
+            butterfly_10: { state: "CLOSED", color: 0xef4444, label: "CERRADA (MARIPOSA 10\")" },
+            term_1275_300: { state: "HIDDEN", color: 0x64748b, label: "NO MONTADA AÚN" },
+            term_14_300: { state: "HIDDEN", color: 0x64748b, label: "NO MONTADA AÚN" },
+            summit_tower: { state: "CLOSED", color: 0xef4444, label: "CERRADA (TORRE 12\")" },
+            crossing_l1_w: { state: "HIDDEN", color: 0x64748b, label: "ETAPA P5" },
+            crossing_l1_e: { state: "HIDDEN", color: 0x64748b, label: "ETAPA P5" },
+            crossing_l2_w: { state: "HIDDEN", color: 0x64748b, label: "ETAPA P5" },
+            crossing_l2_e: { state: "HIDDEN", color: 0x64748b, label: "ETAPA P5" }
+          }
+        },
+        1: {
+          time: "VENTANA PREVIA · ANTES DE 07:30 HRS",
+          title: "Paso 1: Bajada Previa de TK al 30%",
+          badge: "ACONDICIONAMIENTO TK",
+          badgeClass: "bg-teal-500/15 text-teal-300 border-teal-500/30",
+          summary:
+            "Se corta/regula el aporte desde EB-1 (línea verde) manteniendo impulsión hacia Chinqui hasta bajar el TK de 450 m³ al 30% (~135 m³), resguardando el colchón mínimo de seguridad para las bombas y habilitando ~315 m³ libres para el drenaje.",
+          tkLevel: 0.30,
+          tkReadout: "30% (~135 m³)",
+          tkSub: "Margen libre: ~315 m³ para retorno",
+          drainReadout: "755,3 m³ Listos",
+          drainSub: "Esperando entrega de planta",
+          chinquiReadout: "102 L/s (Bajando TK)",
+          chinquiSub: "Última etapa antes de parada",
+          pondLevel: 0.04,
+          pondReadout: "Lista (Despejada)",
+          pondSub: "T + Mariposa 10\" a 87 m de V-2",
+          checklist: [
+            "Bajada controlada del TK de 450 m³ hasta el 30% (~135 m³) sin comprometer NPSH de bombas.",
+            "Verificación física de válvula bypass naranja (CERRADA).",
+            "Inspección de línea rosada HDPE desde Venteo N°2 (KM 0+420) y válvula mariposa 10\"."
+          ],
+          activeFlows: ["tk_to_eb2", "eb2_to_machon", "machon_to_head", "line1_main", "line1_to_chinqui"],
+          showNewFittings: false,
+          showCrossingA514: false,
+          valves: {
+            bypass_tk: { state: "CLOSED", color: 0xef4444, label: "CERRADA (BYPASS NARANJA)" },
+            existing_1275: { state: "OPEN", color: 0x10b981, label: "ABIERTA (EXISTENTE)" },
+            venteo_1_valve: { state: "CLOSED", color: 0xef4444, label: "CERRADA (VENTEO N°1)" },
+            venteo_2_valve: { state: "CLOSED", color: 0xef4444, label: "CERRADA (DRENAJE V-2)" },
+            head_1275_600: { state: "HIDDEN", color: 0x64748b, label: "NO MONTADA AÚN" },
+            head_16_600: { state: "HIDDEN", color: 0x64748b, label: "NO MONTADA AÚN" },
+            butterfly_10: { state: "CLOSED", color: 0xef4444, label: "CERRADA (MARIPOSA 10\")" },
+            term_1275_300: { state: "HIDDEN", color: 0x64748b, label: "NO MONTADA AÚN" },
+            term_14_300: { state: "HIDDEN", color: 0x64748b, label: "NO MONTADA AÚN" },
+            summit_tower: { state: "CLOSED", color: 0xef4444, label: "CERRADA (TORRE 12\")" },
+            crossing_l1_w: { state: "HIDDEN", color: 0x64748b, label: "ETAPA P5" },
+            crossing_l1_e: { state: "HIDDEN", color: 0x64748b, label: "ETAPA P5" },
+            crossing_l2_w: { state: "HIDDEN", color: 0x64748b, label: "ETAPA P5" },
+            crossing_l2_e: { state: "HIDDEN", color: 0x64748b, label: "ETAPA P5" }
+          }
+        },
+        2: {
+          time: "07:30 – 11:00 HRS (2,5 A 3,5 HORAS)",
+          title: "Paso 2: Detención, Energía Cero y Desagüe (755,3 m³)",
+          badge: "DRENAJE ACTIVO",
+          badgeClass: "bg-amber-500/15 text-amber-300 border-amber-500/30",
+          summary:
+            "Detención de EB-2 y verificación de energía cero. Se abre la válvula de cámara Venteo N°2 para evacuar 755,3 m³ (desde cumbre KM 9+800 a 1.212 m) mediante línea rosada HDPE hacia la corona superior del TK y apertura gradual de válvula mariposa 10\" (87 m bajo V-2) hacia piscina de tierra.",
+          tkLevel: 0.78,
+          tkReadout: "30% → ~78% Retorno",
+          tkSub: "Ingreso por escotilla superior TK",
+          drainReadout: "755,3 m³ Evacuando",
+          drainSub: "Tiempo est.: 2,5 – 3,5 horas",
+          chinquiReadout: "0 L/s (DETENIDA)",
+          chinquiSub: "Verificación energía cero (0 bar)",
+          pondLevel: 0.78,
+          pondReadout: "Recibiendo (~405 m³)",
+          pondSub: "Escurrimiento natural controlado",
+          checklist: [
+            "Detención de bombas EB-2 y verificación de energías residuales / energía cero.",
+            "Apertura gradual de Torre de Venteo manual (12\") en cumbre KM 9+800 (1.212 m) y Venteo N°1 para admitir aire.",
+            "Apertura de válvula en cámara Venteo N°2: retorno por línea rosada HDPE al TK + descarga por mariposa 10\" a piscina."
+          ],
+          activeFlows: ["drain_v2_to_tk", "drain_t_to_pond", "air_summit_in"],
+          showNewFittings: false,
+          showCrossingA514: false,
+          valves: {
+            bypass_tk: { state: "CLOSED", color: 0xef4444, label: "CERRADA (BYPASS NARANJA)" },
+            existing_1275: { state: "OPEN", color: 0xf59e0b, label: "DRENANDO / ENERGÍA CERO" },
+            venteo_1_valve: { state: "OPEN", color: 0x10b981, label: "ABIERTA (ADMISIÓN AIRE)" },
+            venteo_2_valve: { state: "OPEN", color: 0x10b981, label: "ABIERTA (DESAGÜE V-2)" },
+            head_1275_600: { state: "HIDDEN", color: 0x64748b, label: "LISTA PARA MONTAJE" },
+            head_16_600: { state: "HIDDEN", color: 0x64748b, label: "LISTA PARA MONTAJE" },
+            butterfly_10: { state: "OPEN", color: 0x10b981, label: "ABIERTA GRADUAL (10\")" },
+            term_1275_300: { state: "HIDDEN", color: 0x64748b, label: "LISTA PARA MONTAJE" },
+            term_14_300: { state: "HIDDEN", color: 0x64748b, label: "LISTA PARA MONTAJE" },
+            summit_tower: { state: "OPEN", color: 0x10b981, label: "ABIERTA GRADUAL (AIRE)" },
+            crossing_l1_w: { state: "HIDDEN", color: 0x64748b, label: "ETAPA P5" },
+            crossing_l1_e: { state: "HIDDEN", color: 0x64748b, label: "ETAPA P5" },
+            crossing_l2_w: { state: "HIDDEN", color: 0x64748b, label: "ETAPA P5" },
+            crossing_l2_e: { state: "HIDDEN", color: 0x64748b, label: "ETAPA P5" }
+          }
+        },
+        3: {
+          time: "11:00 – 19:00 HRS (8,0 HORAS)",
+          title: "Paso 3: Cortes en Frío, Soldadura Piezas 'Y' y Válvulas",
+          badge: "CORTE Y SOLDADURA",
+          badgeClass: "bg-sky-500/15 text-sky-300 border-sky-500/30",
+          summary:
+            "Con presión cero verificada: corte en frío tras el machón NW de EB-2 (retiro reducción 18\"→12 ¾\" y válvula existente), montaje de reducción 18\"→16\", Pieza 'Y' Ø16\" y válvulas #600. En KM 7+500: montaje de válvulas #300 y Pieza 'Y' Ø14\". END y touch-up 450 µm.",
+          tkLevel: 0.78,
+          tkReadout: "~78% (Estable)",
+          tkSub: "Agua recuperada almacenada",
+          drainReadout: "0 m³ (Línea Vacía)",
+          drainSub: "Presión 0 bar confirmada",
+          chinquiReadout: "0 L/s (En Intervención)",
+          chinquiSub: "Frentes EB-2 y KM 7+500",
+          pondLevel: 0.78,
+          pondReadout: "Contenida en Pretiles",
+          pondSub: "Válvula mariposa 10\" cerrada",
+          checklist: [
+            "EB-2: Reducción 18\"→16\" + 'Y' Ø16\" + Reducción 16\"→12 ¾\" + Válv. #600 (12 ¾\" y 16\").",
+            "KM 7+500: Válv. #300 (12 ¾\" y 14\") + Red. 12 ¾\"→14\" + 'Y' Ø14\" + Red. 14\"→12 ¾\" a HDPE.",
+            "Inspección visual 100%, Ensayos No Destructivos (END) y esquema epóxico 450 µm."
+          ],
+          activeFlows: [],
+          showNewFittings: true,
+          showCrossingA514: false,
+          valves: {
+            bypass_tk: { state: "CLOSED", color: 0xef4444, label: "CERRADA (BYPASS NARANJA)" },
+            existing_1275: { state: "REMOVED", color: 0x475569, label: "RETIRADA EN CORTE" },
+            venteo_1_valve: { state: "CLOSED", color: 0xef4444, label: "CERRADA (VENTEO N°1)" },
+            venteo_2_valve: { state: "CLOSED", color: 0xef4444, label: "CERRADA (DRENAJE V-2)" },
+            head_1275_600: { state: "CLOSED", color: 0xef4444, label: "CERRADA (MONTAJE #600)" },
+            head_16_600: { state: "CLOSED", color: 0xef4444, label: "CERRADA / BLOQUEO MEC." },
+            butterfly_10: { state: "CLOSED", color: 0xef4444, label: "CERRADA (10\")" },
+            term_1275_300: { state: "CLOSED", color: 0xef4444, label: "CERRADA (MONTAJE #300)" },
+            term_14_300: { state: "CLOSED", color: 0xef4444, label: "CERRADA / BLOQUEO MEC." },
+            summit_tower: { state: "CLOSED", color: 0xef4444, label: "CERRADA" },
+            crossing_l1_w: { state: "HIDDEN", color: 0x64748b, label: "ETAPA P5" },
+            crossing_l1_e: { state: "HIDDEN", color: 0x64748b, label: "ETAPA P5" },
+            crossing_l2_w: { state: "HIDDEN", color: 0x64748b, label: "ETAPA P5" },
+            crossing_l2_e: { state: "HIDDEN", color: 0x64748b, label: "ETAPA P5" }
+          }
+        },
+        4: {
+          time: "19:00 – 20:30 HRS · NORMALIZACIÓN",
+          title: "Paso 4: Reposición a Chinqui por Línea 1 (12 ¾\" Abierta)",
+          badge: "SERVICIO REPUESTO",
+          badgeClass: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
+          summary:
+            "Cierre de Torre de Venteo, Venteo N°2 y válvula mariposa 10\". Se abren ÚNICAMENTE las válvulas de Ø12 ¾\" en ambos extremos (#600 y #300) para retomar envío hacia Chinqui; las válvulas de Ø16\" y Ø14\" quedan cerradas con bloqueo mecánico hasta ejecutar el atravieso Ruta A-514 (Paso 5).",
+          tkLevel: 0.68,
+          tkReadout: "68% (Operación Normal)",
+          tkSub: "Aporte EB-1 + succión EB-2 activos",
+          drainReadout: "Línea Llenando",
+          drainSub: "Purga controlada por ventosas",
+          chinquiReadout: "102 L/s · 61,06 bar",
+          chinquiSub: "Continuidad a Chinqui (1.145 m)",
+          pondLevel: 0.72,
+          pondReadout: "Evaporación / Gestión",
+          pondSub: "Válvula mariposa 10\" cerrada",
+          checklist: [
+            "Torre de Venteo manual (12\") y válvula Venteo N°2 verificadas CERRADAS antes de llenar.",
+            "Válvulas Ø12 ¾\" ABIERTAS en cabecera y KM 7+500; válvulas Ø16\" y Ø14\" CERRADAS y bloqueadas.",
+            "Línea 1 repuesta en servicio continuo hacia Chinqui mientras se tramita cruce Ruta A-514."
+          ],
+          activeFlows: ["sea_to_eb0", "eb0_to_eb1", "eb1_to_tk", "tk_to_eb2", "eb2_to_machon", "machon_to_head", "line1_main", "line1_to_chinqui"],
+          showNewFittings: true,
+          showCrossingA514: false,
+          valves: {
+            bypass_tk: { state: "CLOSED", color: 0xef4444, label: "CERRADA (BYPASS NARANJA)" },
+            existing_1275: { state: "REMOVED", color: 0x475569, label: "RETIRADA" },
+            venteo_1_valve: { state: "CLOSED", color: 0xef4444, label: "CERRADA (VENTEO N°1)" },
+            venteo_2_valve: { state: "CLOSED", color: 0xef4444, label: "CERRADA (DRENAJE V-2)" },
+            head_1275_600: { state: "OPEN", color: 0x10b981, label: "ABIERTA (A CHINQUI)" },
+            head_16_600: { state: "CLOSED", color: 0xef4444, label: "CERRADA / BLOQUEO MEC." },
+            butterfly_10: { state: "CLOSED", color: 0xef4444, label: "CERRADA (10\")" },
+            term_1275_300: { state: "OPEN", color: 0x10b981, label: "ABIERTA (A CHINQUI)" },
+            term_14_300: { state: "CLOSED", color: 0xef4444, label: "CERRADA / BLOQUEO MEC." },
+            summit_tower: { state: "CLOSED", color: 0xef4444, label: "CERRADA (VERIFICADA)" },
+            crossing_l1_w: { state: "HIDDEN", color: 0x64748b, label: "ETAPA P5" },
+            crossing_l1_e: { state: "HIDDEN", color: 0x64748b, label: "ETAPA P5" },
+            crossing_l2_w: { state: "HIDDEN", color: 0x64748b, label: "ETAPA P5" },
+            crossing_l2_e: { state: "HIDDEN", color: 0x64748b, label: "ETAPA P5" }
+          }
+        },
+        5: {
+          time: "ETAPA POSTERIOR · PERMISO VIALIDAD",
+          title: "Paso 5: Ejecución Atravieso Ruta A-514 (Encamisados y Bases H.A.)",
+          badge: "ATRAVIESO A-514",
+          badgeClass: "bg-purple-500/15 text-purple-300 border-purple-500/30",
+          summary:
+            "Con permiso de Vialidad aprobado en KM 0+854 (688 m s.n.m.): instalación de encamisados (casings) bajo calzada para Línea 1 (Ø12 ¾\") y Línea 2 (Ø16\"), construcción de las 4 bases/estructuras de hormigón armado de soporte en ambos bordes (Oeste y Este) y montaje de válvulas de corte en los extremos exteriores de cada base.",
+          tkLevel: 0.70,
+          tkReadout: "70% (Operación Dual)",
+          tkSub: "Ambas líneas acopladas y protegidas",
+          drainReadout: "0 m³ (Cruce Listo)",
+          drainSub: "Encamisados y bases H.A. operativos",
+          chinquiReadout: "102 L/s · Dual L1+L2",
+          chinquiSub: "Atravieso Ruta A-514 habilitado",
+          pondLevel: 0.25,
+          pondReadout: "Seca / Reserva",
+          pondSub: "Operación normalizada",
+          checklist: [
+            "Instalación de encamisados (casings) metálicos bajo calzada Ruta A-514 (688 m s.n.m.) para L1 (12 ¾\") y L2 (16\").",
+            "Ejecución de 4 estructuras/bases de hormigón armado (Oeste y Este) que sostienen los extremos de los encamisados.",
+            "Montaje de válvulas de aislamiento en los extremos exteriores de las bases de hormigón (Oeste y Este) y apertura de Línea 2."
+          ],
+          activeFlows: ["sea_to_eb0", "eb0_to_eb1", "eb1_to_tk", "tk_to_eb2", "eb2_to_machon", "machon_to_head", "line1_main", "line2_main", "line1_to_chinqui"],
+          showNewFittings: true,
+          showCrossingA514: true,
+          valves: {
+            bypass_tk: { state: "CLOSED", color: 0xef4444, label: "CERRADA (BYPASS NARANJA)" },
+            existing_1275: { state: "REMOVED", color: 0x475569, label: "RETIRADA" },
+            venteo_1_valve: { state: "CLOSED", color: 0xef4444, label: "CERRADA (VENTEO N°1)" },
+            venteo_2_valve: { state: "CLOSED", color: 0xef4444, label: "CERRADA (DRENAJE V-2)" },
+            head_1275_600: { state: "OPEN", color: 0x10b981, label: "ABIERTA (LÍNEA 1)" },
+            head_16_600: { state: "OPEN", color: 0x10b981, label: "ABIERTA (LÍNEA 2)" },
+            butterfly_10: { state: "CLOSED", color: 0xef4444, label: "CERRADA (10\")" },
+            term_1275_300: { state: "OPEN", color: 0x10b981, label: "ABIERTA (LÍNEA 1)" },
+            term_14_300: { state: "OPEN", color: 0x10b981, label: "ABIERTA (LÍNEA 2)" },
+            summit_tower: { state: "CLOSED", color: 0xef4444, label: "CERRADA" },
+            crossing_l1_w: { state: "OPEN", color: 0x10b981, label: "ABIERTA (EXT. BASE OESTE L1)" },
+            crossing_l1_e: { state: "OPEN", color: 0x10b981, label: "ABIERTA (EXT. BASE ESTE L1)" },
+            crossing_l2_w: { state: "OPEN", color: 0x10b981, label: "ABIERTA (EXT. BASE OESTE L2)" },
+            crossing_l2_e: { state: "OPEN", color: 0x10b981, label: "ABIERTA (EXT. BASE ESTE L2)" }
+          }
+        }
+      };
+
+      // =========================================================================
+      // 2. FICHAS TÉCNICAS DETALLADAS DE COMPONENTES CLICABLES
+      // =========================================================================
+      const COMPONENT_INFO = {
+        eb0_intake: {
+          name: "Captación Marina (-1,25 m) y Estación EB-0 (Sala Eléctrica 100)",
+          specs: "Succión mar: 14,5 m · Cota bomba: -1,25 m · Bomba BMS 380 V · Sala Eléctrica 100",
+          notes:
+            "Toma de agua de mar proyectada 14,5 m desde la orilla con bomba sumergida/costera BMS (380 V) a -1,25 m s.n.m. gobernada por variador en Sala Eléctrica 100. Impulsa por tubería HDPE Ø500 mm (420 m) hacia el TK de EB-1 a 54 m s.n.m."
+        },
+        eb1_station: {
+          name: "Estación de Bombeo EB-1 (54 m s.n.m.) y Acantilado Junín",
+          specs: "Cota: 54 m s.n.m. · TK Recepción + Bombas MX 4160 V · Tramo a EB-2: 1,68 km (+627 m)",
+          notes:
+            "Recibe el agua impulsada por la línea HDPE Ø500 mm (420 m, +50,6 m de desnivel) desde EB-0. Equipada con variadores y bombas multietapa MX de 4160 V que vencen el acantilado costero de 1,68 km (pendiente máx. 81,9%) hasta descargar en la corona del TK de EB-2 a 668 m s.n.m."
+        },
+        eb2_building: {
+          name: "Estación de Bombeo EB-2 (668 m s.n.m.) y Machón Principal en 'L'",
+          specs: "Cota: 668 m s.n.m. · Caudal: 102 L/s · Presión: ~61,06 bar · Machón NW en 'L' (Ø18\" → Ø12¾\")",
+          notes:
+            "El machón principal de hormigón armado en forma de 'L' está ubicado en la esquina Oeste-Norte (NW) de EB-2: la tubería amarilla de impulsión sale de la estación, gira 90° dentro del machón y emerge enterrada hacia el Este para alimentar la Línea 1."
+        },
+        tk_450: {
+          name: "TK Agua Mar EB-2 (450 m³) y Colectores HDPE",
+          specs: "Capacidad: 450 m³ · Objetivo pre-parada: 30% (~135 m³) · Margen libre: ~315 m³",
+          notes:
+            "Desplazado al Este de EB-2. La línea verde de llenado desde EB-1 sube por su pared hasta descargar por arriba. La línea roja de succión sale directamente desde el muro norte de EB-2 hacia la parte inferior del TK. Entre ambas líneas se conecta el bypass naranja con válvula intermedia cerrada."
+        },
+        head_y_16: {
+          name: "Empalme Cabecera EB-2 (KM 0+020) — Pieza 'Y' Ø16\"",
+          specs: "Reducción 18\"→16\" + Pieza 'Y' Ø16\" compacta + Válvulas #600 (12 ¾\" y 16\")",
+          notes:
+            "Pieza en 'Y' compacta ubicada en cabecera cercana a EB-2, con las válvulas #600 de 12 ¾\" (amarilla) y 16\" (azul) acopladas con bridas coaxiales justo a la salida de los ramales del pantalón de la Y."
+        },
+        venteo_1: {
+          name: "Cámara de Venteo N°1 (KM 0+171) — Hormigón Armado",
+          specs: "Estructura H.A. abierta con base y muros altos · Línea Ø12 ¾\" + Válvula Volante",
+          notes:
+            "Cámara de hormigón armado con losa de fondo y muros laterales altos atravesada por la Línea 1 de Ø12 ¾\". En su interior cuenta con una bifurcación vertical equipada con válvula de volante circular para apertura/cierre del cabezal de venteo."
+        },
+        venteo_2: {
+          name: "Cámara de Venteo N°2 (KM 0+420) — Arranque Drenaje HDPE",
+          specs: "Estructura H.A. abierta · Venteo retirado · Válvula Volante + Línea HDPE Rosada",
+          notes:
+            "Misma cámara de hormigón armado atravesada por la Línea 1 de Ø12 ¾\", donde se retiró el mecanismo superior de venteo y se acopló directamente sobre su válvula de apertura/cierre con volante la tubería HDPE rosada de drenaje rumbo al TK de 450 m³."
+        },
+        butterfly_t_pond: {
+          name: "Derivación 'T' + Válvula Mariposa 10\" y Piscina de Drenaje",
+          specs: "Distancia: 87 m aguas abajo de Venteo N°2 · Válvula manual mariposa Ø10\"",
+          notes:
+            "Al abrir la válvula mariposa de 10\" en la T de la línea rosada HDPE, el agua se libera y circula por pendiente natural hacia la piscina excavada en tierra con pretiles perimetrales ubicada al lado Sur."
+        },
+        crossing_a514: {
+          name: "Atravieso Vial Ruta A-514 (KM 0+854 · Cota 688 m s.n.m. — Paso 5)",
+          specs: "Encamisados L1 (12 ¾\") y L2 (16\") · 4 Bases H.A. de soporte · 4 Válvulas en extremos",
+          notes:
+            "Se activa en el Paso 5 (con permiso de Vialidad): contempla los ductos de encamisado (casings) bajo la calzada de la Ruta A-514, 4 estructuras de hormigón armado que sostienen los extremos de los encamisados en ambos costados (Oeste y Este) y 4 válvulas de corte instaladas en los extremos exteriores de dichas bases de hormigón."
+        },
+        km2500_red: {
+          name: "Reducción Intermedia Línea 2 (KM 2+500)",
+          specs: "Transición Ø16\" → Ø14\" (ya instalada en tendido sur)",
+          notes:
+            "Une el tramo inicial de 16\" de la Línea 2 nueva (lado sur) con el tramo de 14\" que llega hasta el empalme terminal en KM 7+500."
+        },
+        terminal_y_14: {
+          name: "Empalme Terminal KM 7+500 — Pieza 'Y' Ø14\" hacia HDPE",
+          specs: "Válv. #300 (12 ¾\" y 14\") + Red. 12 ¾\"→14\" + 'Y' Ø14\" + Red. 14\"→12 ¾\" a HDPE",
+          notes:
+            "Ubicado antes del cambio de material de Acero API 5L a HDPE rumbo a Chinqui. Las válvulas #300 van montadas sobre carretes rectos con bridas coaxiales antes de converger en la pieza 'Y' de Ø14\"."
+        },
+        summit_km9800: {
+          name: "Punto Más Alto / Cumbre (KM 9+800 · Cota 1.212 m s.n.m.)",
+          specs: "Volumen acumulado: 755,3 m³ · Torre HDPE manual 12\" + Auxiliares PVC 5A–5D (16 bar)",
+          notes:
+            "Sin válvulas de bloqueo aguas arriba del KM 7+500 ni en la cumbre (1.212 m s.n.m.). Durante el vaciado se abre gradualmente la Torre de Venteo manual (12\") para admitir aire y evitar vacío; las auxiliares 5A–5D son de PVC doble efecto hasta 16 bar."
+        },
+        line_green: {
+          name: "Línea Verde: Impulsión EB-1 (54 m) → Corona TK 450 m³ (668 m)",
+          specs: "Longitud: 1,68 km · Desnivel: +627 m · Alimentación superior al estanque",
+          notes:
+            "Sube desde Estación EB-1 (54 m s.n.m.) por todo el acantilado costero hasta ingresar por la parte superior del TK de 450 m³ (668 m s.n.m.). En su pie se conecta la línea naranja de bypass."
+        },
+        line_red: {
+          name: "Línea Roja: Succión Directa EB-2 ↔ Parte Inferior TK 450 m³",
+          specs: "Salida directa muro norte EB-2 (sin machón) hacia base sur del TK",
+          notes:
+            "Sale directamente desde la sala de bombas EB-2 sin pasar por el machón en 'L' y conecta en la parte baja del TK de 450 m³. Comparte la línea naranja de bypass con la línea verde de llenado."
+        },
+        line_bypass: {
+          name: "Línea Naranja: Bypass Compartido Llenado Verde ↔ Succión Roja",
+          specs: "Conecta tramo de llenado superior (verde) con succión inferior (roja)",
+          notes:
+            "Tubería de interconexión directa entre ambas líneas del TK con una válvula intermedia de corte que permanece CERRADA en operación normal."
+        },
+        line_yellow: {
+          name: "Línea Amarilla: Línea 1 Existente (Ø12 ¾\" → HDPE Chinqui)",
+          specs: "Longitud total a Chinqui: 31,4 km · Cota llegada: 1.145 m s.n.m. · Vol. cumbre: 755,3 m³",
+          notes:
+            "Sale de EB-2, atraviesa el machón en 'L' (girando 90°), pasa por la reducción 18\"→12 ¾\" y recorre 31,4 km hasta la piscina Chinqui (KM 31+400)."
+        },
+        line_pink: {
+          name: "Línea Rosada: Drenaje HDPE desde Venteo N°2 al TK 450 m³",
+          specs: "HDPE ~Ø10\" · Emplazada por el lado NORTE de Línea 1 · Subida a escotilla TK",
+          notes:
+            "Parte en la cámara Venteo N°2 (KM 0+420), pasa por la T con válvula mariposa de 10\" (a 87 m) y descarga por la escotilla superior del TK de 450 m³."
+        },
+        line_blue: {
+          name: "Línea Azul: Línea 2 Nueva (Ø16\" → Ø14\")",
+          specs: "Emplazada por el lado SUR de Línea 1 · Reducción 16\"→14\" en KM 2+500",
+          notes:
+            "Se acopla a las piezas 'Y' en EB-2 y KM 7+500 y entra en servicio pleno en el Paso 5 tras ejecutar el atravieso con encamisados y bases de hormigón en Ruta A-514."
+        }
+      };
+
+      // =========================================================================
+      // 3. PRESETS DE CÁMARA ESPACIADOS
+      // =========================================================================
+      const CAMERA_PRESETS = {
+        overview: { pos: [-16, 76, 118], target: [-6, 10, -4] },
+        coast_eb0_eb1: { pos: [-122, 24, 34], target: [-102, 2.5, 2] },
+        cliff_eb1_eb2: { pos: [-92, 38, 46], target: [-78, 11, -11] },
+        eb2_tk: { pos: [-72, 34, 24], target: [-54, 16.5, -3.5] },
+        head_y: { pos: [-47.5, 24.5, 18.0], target: [-47.5, 14.5, 2.5] },
+        v2_pond: { pos: [-10, 35, 34], target: [-12, 16.2, 4] },
+        crossing_514: { pos: [2, 30, 24], target: [4, 16.8, 2.5] },
+        terminal_y: { pos: [50, 32, 24], target: [46, 21.5, 2.7] },
+        summit: { pos: [28, 44, 28], target: [26, 28.5, -7] }
+      };
+
+      // =========================================================================
+      // 4. CONFIGURACIÓN DE ESCENA, LUCES Y TERRENO TOPOGRÁFICO TRANSLÚCIDO
+      // =========================================================================
+      const container = document.getElementById("canvas-container");
+      const canvas = document.getElementById("scene-canvas");
+      const labelsLayer = document.getElementById("labels-layer");
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x070b14);
+      scene.fog = new THREE.FogExp2(0x070b14, 0.0042);
+
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+      const camera = new THREE.PerspectiveCamera(46, 1, 0.1, 520);
+      camera.position.set(...CAMERA_PRESETS.overview.pos);
+
+      scene.add(new THREE.AmbientLight(0xcbd5e1, 0.74));
+
+      const sunLight = new THREE.DirectionalLight(0xffffff, 1.15);
+      sunLight.position.set(35, 92, 52);
+      sunLight.castShadow = true;
+      sunLight.shadow.mapSize.width = 2048;
+      sunLight.shadow.mapSize.height = 2048;
+      sunLight.shadow.camera.near = 5;
+      sunLight.shadow.camera.far = 280;
+      const shadowSpan = 125;
+      sunLight.shadow.camera.left = -shadowSpan;
+      sunLight.shadow.camera.right = shadowSpan;
+      sunLight.shadow.camera.top = shadowSpan;
+      sunLight.shadow.camera.bottom = -shadowSpan;
+      scene.add(sunLight);
+
+      const coastRimLight = new THREE.DirectionalLight(0x38bdf8, 0.5);
+      coastRimLight.position.set(-115, 32, -32);
+      scene.add(coastRimLight);
+
+      /**
+       * Perfil de elevación topográfico real calibrado con Google Earth:
+       * - x <= -114: Mar (-1,25 m s.n.m. -> y = 0.0)
+       * - x = -114 a -92: Tramo costero 420 m HDPE 500 mm (5 m -> 54 m s.n.m. en EB-1, y = 1.6)
+       * - x = -92 a -64: Acantilado Junín 1,68 km (54 m -> 668 m s.n.m. en EB-2, y = 13.5)
+       * - x = -64 a 4: Meseta EB-2 a Cruce Ruta A-514 (668 m -> 688 m s.n.m., y = 14.2)
+       * - x = 4 a 27.5: Ascenso a Cumbre KM 9+800 (688 m -> 1.212 m s.n.m., y = 25.0)
+       * - x = 27.5 a 74: Altiplano hacia Piscina Chinqui KM 31+400 (1.212 m -> 1.145 m s.n.m., y = 23.4)
+       */
+      function getTerrainY(x, z) {
+        let baseH = 0;
+        if (x < -114) {
+          baseH = -0.35 + (x + 114) * 0.08;
+        } else if (x < -92) {
+          const tCoast = THREE.MathUtils.smoothstep(x, -114, -92);
+          baseH = 0.15 + tCoast * 1.45;
+        } else if (x < -64) {
+          const tCliff = THREE.MathUtils.smoothstep(x, -92, -64);
+          baseH = 1.6 + tCliff * 11.9;
+        } else if (x < 4) {
+          const tPlateau = THREE.MathUtils.smoothstep(x, -64, 4);
+          baseH = 13.5 + tPlateau * 0.7;
+        } else if (x < 27.5) {
+          const tSummit = THREE.MathUtils.smoothstep(x, 4, 27.5);
+          baseH = 14.2 + tSummit * 10.8;
+        } else {
+          const tChinqui = THREE.MathUtils.smoothstep(x, 27.5, 72);
+          baseH = 25.0 - tChinqui * 1.6;
+        }
+        const naturalUndulation = Math.sin(x * 0.055) * Math.cos(z * 0.065) * 0.22;
+        return baseH + naturalUndulation;
+      }
+
+      const terrainGeo = new THREE.PlaneGeometry(250, 150, 115, 60);
+      const tPos = terrainGeo.attributes.position;
+      for (let i = 0; i < tPos.count; i++) {
+        const vx = tPos.getX(i) - 18;
+        const vy = tPos.getY(i);
+        const vzWorld = -vy;
+        tPos.setX(i, vx);
+        tPos.setZ(i, getTerrainY(vx, vzWorld));
+      }
+      terrainGeo.computeVertexNormals();
+
+      const terrainMat = new THREE.MeshStandardMaterial({
+        color: 0x26201b,
+        roughness: 0.92,
+        metalness: 0.04,
+        transparent: true,
+        opacity: 0.84
+      });
+      const terrainMesh = new THREE.Mesh(terrainGeo, terrainMat);
+      terrainMesh.rotation.x = -Math.PI / 2;
+      terrainMesh.receiveShadow = true;
+      scene.add(terrainMesh);
+
+      const oceanGeo = new THREE.PlaneGeometry(75, 170);
+      const oceanMat = new THREE.MeshStandardMaterial({
+        color: 0x0369a1,
+        roughness: 0.22,
+        metalness: 0.38,
+        transparent: true,
+        opacity: 0.88
+      });
+      const oceanMesh = new THREE.Mesh(oceanGeo, oceanMat);
+      oceanMesh.rotation.x = -Math.PI / 2;
+      oceanMesh.position.set(-150, 0.0, 0);
+      scene.add(oceanMesh);
+
+      // =========================================================================
+      // 5. UTILIDADES DE CONSTRUCCIÓN Y REGISTRO INTERACTIVO
+      // =========================================================================
+      const clickableObjects = [];
+      const valveEntries = {};
+      const flowCurves = {};
+      const flowParticles = [];
+      const htmlLabels = [];
+      let labelsVisible = true;
+
+      const MATS = {
+        greenLine: new THREE.MeshStandardMaterial({
+          color: 0x84cc16,
+          roughness: 0.35,
+          metalness: 0.3,
+          transparent: true,
+          opacity: 0.78
+        }),
+        redLine: new THREE.MeshStandardMaterial({
+          color: 0xef4444,
+          roughness: 0.35,
+          metalness: 0.35,
+          transparent: true,
+          opacity: 0.80
+        }),
+        orangeBypass: new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.34, metalness: 0.4 }),
+        yellowLine: new THREE.MeshStandardMaterial({
+          color: 0xfacc15,
+          roughness: 0.32,
+          metalness: 0.4,
+          transparent: true,
+          opacity: 0.82
+        }),
+        pinkLine: new THREE.MeshStandardMaterial({ color: 0xf472b6, roughness: 0.38, metalness: 0.25 }),
+        blueLine: new THREE.MeshStandardMaterial({
+          color: 0x38bdf8,
+          roughness: 0.32,
+          metalness: 0.4,
+          transparent: true,
+          opacity: 0.84
+        }),
+        hdpeBlack: new THREE.MeshStandardMaterial({
+          color: 0x1e293b,
+          roughness: 0.45,
+          metalness: 0.2,
+          transparent: true,
+          opacity: 0.76
+        }),
+        steelTeal: new THREE.MeshStandardMaterial({ color: 0x14b8a6, roughness: 0.35, metalness: 0.55 }),
+        reducerMetal: new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.28, metalness: 0.8 }),
+        flangeSteel: new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.28, metalness: 0.82 }),
+        ySpecial: new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.3, metalness: 0.65 }),
+        concrete: new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.88, metalness: 0.06 }),
+        concreteTranslucent: new THREE.MeshStandardMaterial({
+          color: 0x94a3b8,
+          roughness: 0.82,
+          metalness: 0.08,
+          transparent: true,
+          opacity: 0.52
+        }),
+        earthBerm: new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.96, metalness: 0.03 }),
+        waterClear: new THREE.MeshStandardMaterial({
+          color: 0x0ea5e9,
+          roughness: 0.18,
+          metalness: 0.15,
+          transparent: true,
+          opacity: 0.86
+        }),
+        casingSteel: new THREE.MeshStandardMaterial({
+          color: 0xa855f7,
+          roughness: 0.35,
+          metalness: 0.45,
+          transparent: true,
+          opacity: 0.65
+        })
+      };
+
+      function registerClickable(obj3d, infoKey) {
+        obj3d.traverse((node) => {
+          if (node.isMesh) {
+            node.castShadow = true;
+            node.receiveShadow = true;
+            node.userData.infoKey = infoKey;
+            clickableObjects.push(node);
+          }
+        });
+      }
+
+      function addFloatingLabel(worldPos, title, subtitle, colorClass, infoKey, onlyInStep5 = false) {
+        const el = document.createElement("div");
+        el.className = "label-3d";
+        el.innerHTML = `
+          <div class="px-2 py-1 rounded-lg bg-slate-900/90 backdrop-blur-md border ${colorClass} shadow-lg text-left whitespace-nowrap">
+            <div class="text-[10px] font-semibold text-white leading-tight">${title}</div>
+            ${subtitle ? `<div class="text-[9px] font-mono-tech text-slate-300 leading-tight mt-0.5">${subtitle}</div>` : ""}
+          </div>
+          <div class="w-0.5 h-2.5 bg-slate-400/70 mx-auto"></div>
+        `;
+        el.addEventListener("click", (e) => {
+          e.stopPropagation();
+          if (infoKey) selectComponent(infoKey);
+        });
+        labelsLayer.appendChild(el);
+        htmlLabels.push({ el, pos: new THREE.Vector3(...worldPos), onlyInStep5 });
+        return el;
+      }
+
+      function buildTubeFromPoints(pointsArray, radius, material, infoKey, parentGroup = scene) {
+        const vecs = pointsArray.map((p) => new THREE.Vector3(...p));
+        const curve = new THREE.CatmullRomCurve3(vecs);
+        const geo = new THREE.TubeGeometry(curve, Math.max(24, vecs.length * 10), radius, 16, false);
+        const mesh = new THREE.Mesh(geo, material);
+        if (infoKey) registerClickable(mesh, infoKey);
+        parentGroup.add(mesh);
+        return { mesh, curve };
+      }
+
+      function buildCylinderSegment(p1, p2, rStart, rEnd, material, infoKey, parentGroup = scene) {
+        const a = new THREE.Vector3(...p1);
+        const b = new THREE.Vector3(...p2);
+        const diff = new THREE.Vector3().subVectors(b, a);
+        const len = diff.length();
+        if (len < 0.001) return null;
+        const geo = new THREE.CylinderGeometry(rEnd, rStart, len, 20);
+        const mesh = new THREE.Mesh(geo, material);
+        mesh.position.copy(a).add(b).multiplyScalar(0.5);
+        mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), diff.normalize());
+        if (infoKey) registerClickable(mesh, infoKey);
+        parentGroup.add(mesh);
+        return mesh;
+      }
+
+      function buildValve(pos, radius, valveKey, infoKey, orientation = "x", parentGroup = scene, withFlanges = true) {
+        const grp = new THREE.Group();
+        grp.position.set(...pos);
+
+        const bodyMat = new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.35, metalness: 0.55 });
+        const bodyLen = radius * 2.1;
+        const body = new THREE.Mesh(new THREE.CylinderGeometry(radius * 1.28, radius * 1.28, bodyLen, 20), bodyMat);
+        if (orientation === "x") body.rotation.z = Math.PI / 2;
+        if (orientation === "z") body.rotation.x = Math.PI / 2;
+        grp.add(body);
+
+        if (withFlanges) {
+          [-bodyLen * 0.52, bodyLen * 0.52].forEach((offset) => {
+            const flange = new THREE.Mesh(
+              new THREE.CylinderGeometry(radius * 1.56, radius * 1.56, radius * 0.28, 20),
+              MATS.flangeSteel
+            );
+            if (orientation === "x") {
+              flange.rotation.z = Math.PI / 2;
+              flange.position.x = offset;
+            } else if (orientation === "z") {
+              flange.rotation.x = Math.PI / 2;
+              flange.position.z = offset;
+            } else {
+              flange.position.y = offset;
+            }
+            grp.add(flange);
+          });
+        }
+
+        const stem = new THREE.Mesh(
+          new THREE.CylinderGeometry(radius * 0.24, radius * 0.24, radius * 1.9, 10),
+          new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.75, roughness: 0.25 })
+        );
+        stem.position.y = radius * 1.45;
+        grp.add(stem);
+
+        const wheel = new THREE.Mesh(new THREE.TorusGeometry(radius * 0.95, radius * 0.16, 10, 22), bodyMat);
+        wheel.rotation.x = Math.PI / 2;
+        wheel.position.y = radius * 2.35;
+        grp.add(wheel);
+
+        registerClickable(grp, infoKey);
+        parentGroup.add(grp);
+
+        // Etiqueta dinámica inferior (ABIERTA / CERRADA) proyectada bajo el cuerpo de la válvula
+        const statusEl = document.createElement("div");
+        statusEl.className = "valve-status-3d";
+        statusEl.innerHTML = `<span class="px-1.5 py-0.5 rounded text-[9px] font-mono-tech font-bold tracking-wide bg-emerald-950/90 text-emerald-300 border border-emerald-500/60 shadow">ABIERTA</span>`;
+        labelsLayer.appendChild(statusEl);
+
+        valveEntries[valveKey] = {
+          grp,
+          bodyMat,
+          statusEl,
+          worldPos: new THREE.Vector3(pos[0], pos[1] - radius * 1.35, pos[2])
+        };
+        return grp;
+      }
+
+      /**
+       * Construye una cámara de hormigón armado abierta (losa inferior, pestañas laterales altas
+       * y muros frontales traslúcidos) atravesada por la tubería de Ø12 ¾" con volante interior.
+       */
+      function buildConcreteVentChamber(centerPos, infoKey, hasVentHead, valveKey) {
+        const grp = new THREE.Group();
+        grp.position.set(...centerPos);
+
+        const w = 2.6;
+        const h = 2.4;
+        const d = 2.4;
+        const wallT = 0.24;
+
+        // Losa inferior de hormigón armado
+        const floor = new THREE.Mesh(new THREE.BoxGeometry(w, wallT, d), MATS.concrete);
+        floor.position.set(0, -0.75, 0);
+        grp.add(floor);
+
+        // Pestaña alta Oeste y Este (atravesadas por la tubería de 12 3/4")
+        const westWall = new THREE.Mesh(new THREE.BoxGeometry(wallT, h, d), MATS.concrete);
+        westWall.position.set(-w * 0.5 + wallT * 0.5, h * 0.5 - 0.75, 0);
+        grp.add(westWall);
+
+        const eastWall = new THREE.Mesh(new THREE.BoxGeometry(wallT, h, d), MATS.concrete);
+        eastWall.position.set(w * 0.5 - wallT * 0.5, h * 0.5 - 0.75, 0);
+        grp.add(eastWall);
+
+        // Muros Norte y Sur semi-traslúcidos para ver claramente el volante interior
+        const northWall = new THREE.Mesh(new THREE.BoxGeometry(w, h, wallT), MATS.concreteTranslucent);
+        northWall.position.set(0, h * 0.5 - 0.75, -d * 0.5 + wallT * 0.5);
+        grp.add(northWall);
+
+        const southWall = new THREE.Mesh(new THREE.BoxGeometry(w, h, wallT), MATS.concreteTranslucent);
+        southWall.position.set(0, h * 0.5 - 0.75, d * 0.5 - wallT * 0.5);
+        grp.add(southWall);
+
+        // Bifurcación vertical interior (te de acero hacia volante y cabezal/drenaje)
+        const riser = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.95, 14), MATS.steelTeal);
+        riser.position.set(0, 0.45, 0);
+        grp.add(riser);
+
+        if (hasVentHead) {
+          // Cabezal superior de venteo (Venteo N°1)
+          const ventCap = new THREE.Mesh(new THREE.SphereGeometry(0.26, 16, 12), MATS.reducerMetal);
+          ventCap.scale.set(1.15, 0.75, 1.15);
+          ventCap.position.set(0, 1.48, 0);
+          grp.add(ventCap);
+        }
+
+        registerClickable(grp, infoKey);
+        scene.add(grp);
+
+        // Válvula interior con volante circular de apertura y cierre
+        buildValve([centerPos[0], centerPos[1] + 0.92, centerPos[2]], 0.22, valveKey, infoKey, "y", scene, false);
+        return grp;
+      }
+
+      // =========================================================================
+      // 6. CONSTRUCCIÓN DE LA PLANTA Y TRAZADO REAL (OESTE -> ESTE, NORTE / SUR)
+      // =========================================================================
+
+      // --- Rosa de los Vientos 3D en el terreno (NORTE -Z / SUR +Z / OESTE -X / ESTE +X) ---
+      const compassGroup = new THREE.Group();
+      const compY = getTerrainY(-62, 26) + 0.25;
+      compassGroup.position.set(-62, compY, 26);
+      const compRing = new THREE.Mesh(
+        new THREE.RingGeometry(2.6, 3.0, 32),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide })
+      );
+      compRing.rotation.x = -Math.PI / 2;
+      compassGroup.add(compRing);
+
+      const northPointer = new THREE.Mesh(
+        new THREE.ConeGeometry(0.7, 2.4, 4),
+        new THREE.MeshBasicMaterial({ color: 0xf472b6 })
+      );
+      northPointer.rotation.x = -Math.PI / 2;
+      northPointer.position.set(0, 0.15, -2.0);
+      compassGroup.add(northPointer);
+      scene.add(compassGroup);
+
+      addFloatingLabel([-62, compY + 0.5, 22.0], "NORTE (Línea Drenaje Rosada)", "", "border-pink-500/40", "line_pink");
+      addFloatingLabel([-62, compY + 0.5, 30.0], "SUR (Línea 2 Azul / Piscina)", "", "border-sky-500/40", "line_blue");
+      addFloatingLabel([-116, 2.2, 0], "OESTE (Océano Pacífico / 0 m)", "", "border-sky-500/50", "eb0_intake");
+      addFloatingLabel([68, getTerrainY(68, 0) + 1.5, 0], "ESTE (Chinqui 1.145 m s.n.m.)", "", "border-amber-500/40", "line_yellow");
+
+      // --- 6.0 Tramo Costero: Captación (-1,25 m) -> EB-0 (BMS 380V / Sala 100) -> HDPE 500 mm (420 m) -> EB-1 (54 m, MX 4160V) ---
+      // Geometría satelital exacta: toma en punta sur del mar -> quiebre hacia el Norte (-Z) por borde costero hasta EB-1
+      const seaIntakePt = [-121.5, -0.55, 19.5];
+      const eb0X = -114.5;
+      const eb0Z = 19.5;
+      const eb0Y = getTerrainY(eb0X, eb0Z);
+
+      // Tubería de succión marina (14,5 m desde punta rocosa hacia la orilla a -1,25 m s.n.m.)
+      const seaIntakeTube = buildTubeFromPoints(
+        [
+          seaIntakePt,
+          [-118.0, -0.55, eb0Z],
+          [eb0X, eb0Y + 0.35, eb0Z]
+        ],
+        0.26,
+        MATS.hdpeBlack,
+        "eb0_intake"
+      );
+      flowCurves.sea_to_eb0 = seaIntakeTube.curve;
+
+      const intakeStrainer = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.45, 0.45, 1.1, 16),
+        new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.3, metalness: 0.6 })
+      );
+      intakeStrainer.rotation.z = Math.PI / 2;
+      intakeStrainer.position.set(...seaIntakePt);
+      registerClickable(intakeStrainer, "eb0_intake");
+      scene.add(intakeStrainer);
+
+      // Conjunto EB-0: Bomba BMS 380 V + Sala Eléctrica 100
+      const eb0Group = new THREE.Group();
+      eb0Group.position.set(eb0X, eb0Y, eb0Z);
+      const bmsPumpMesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.55, 0.55, 1.8, 16),
+        new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.35, metalness: 0.6 })
+      );
+      bmsPumpMesh.rotation.z = Math.PI / 2;
+      bmsPumpMesh.position.set(0, 0.55, 0);
+      eb0Group.add(bmsPumpMesh);
+
+      const sala100Mesh = new THREE.Mesh(
+        new THREE.BoxGeometry(3.4, 2.3, 2.8),
+        new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.65, metalness: 0.25 })
+      );
+      sala100Mesh.position.set(1.2, 1.15, 2.8);
+      eb0Group.add(sala100Mesh);
+
+      registerClickable(eb0Group, "eb0_intake");
+      scene.add(eb0Group);
+
+      addFloatingLabel([eb0X - 1.5, eb0Y + 3.2, eb0Z + 1.5], "EB-0 · Bomba BMS 380V + Sala 100", "Captación 14,5 m a -1,25 m s.n.m.", "border-sky-400/60", "eb0_intake");
+
+      // Estación EB-1 (Cota 54 m s.n.m.): TK de recepción + Sala de Bombas MX 4160 V y Variadores
+      const eb1X = -96.5;
+      const eb1Z = 3.5;
+      const eb1Y = getTerrainY(eb1X, eb1Z);
+
+      const eb1Group = new THREE.Group();
+      eb1Group.position.set(eb1X, eb1Y, eb1Z);
+
+      const eb1TkMesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(2.6, 2.6, 3.4, 24),
+        new THREE.MeshStandardMaterial({ color: 0x0d9488, roughness: 0.35, metalness: 0.45 })
+      );
+      eb1TkMesh.position.set(-2.2, 1.7, 0);
+      eb1Group.add(eb1TkMesh);
+
+      const eb1RoomMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(5.2, 3.1, 4.2),
+        new THREE.MeshStandardMaterial({ color: 0xb8a996, roughness: 0.7, metalness: 0.2 })
+      );
+      eb1RoomMesh.position.set(2.2, 1.55, 0.6);
+      eb1Group.add(eb1RoomMesh);
+
+      registerClickable(eb1Group, "eb1_station");
+      scene.add(eb1Group);
+
+      addFloatingLabel([eb1X + 1.5, eb1Y + 4.4, eb1Z + 1.2], "Estación EB-1 (Cota 54 m s.n.m.)", "TK + Variadores y Bombas MX 4160 V", "border-emerald-400/60", "eb1_station");
+
+      // Tubería HDPE Ø500 mm (420 m) bordeando la playa de Sur a Norte hasta TK de EB-1
+      const hdpe500Line = buildTubeFromPoints(
+        [
+          [eb0X + 0.6, eb0Y + 0.55, eb0Z],
+          [-112.0, getTerrainY(-112.0, 15.5) + 0.35, 15.5],
+          [-107.0, getTerrainY(-107.0, 10.5) + 0.35, 10.5],
+          [-101.5, getTerrainY(-101.5, 5.5) + 0.35, 5.5],
+          [eb1X - 4.4, eb1Y + 0.45, eb1Z + 0.6],
+          [eb1X - 4.4, eb1Y + 3.2, eb1Z],
+          [eb1X - 2.4, eb1Y + 3.2, eb1Z]
+        ],
+        0.28,
+        new THREE.MeshStandardMaterial({
+          color: 0x10b981,
+          roughness: 0.4,
+          metalness: 0.25,
+          transparent: true,
+          opacity: 0.76
+        }),
+        "eb0_intake"
+      );
+      flowCurves.eb0_to_eb1 = hdpe500Line.curve;
+      addFloatingLabel([-106.5, getTerrainY(-106.5, 10.5) + 1.9, 10.5], "HDPE Ø500 mm (420 m)", "Borde costero: 5 m → 54 m (+50,6 m)", "border-emerald-400/60", "eb0_intake");
+
+      // --- 6.1 Estación EB-2 (Cota 668 m s.n.m.) + Machón Principal en "L" en la esquina Oeste-Norte (NW) ---
+      const eb2X = -63.0;
+      const eb2Z = 4.5;
+      const eb2Y = getTerrainY(eb2X, eb2Z);
+      const eb2Group = new THREE.Group();
+      eb2Group.position.set(eb2X, eb2Y, eb2Z);
+
+      const eb2Nave = new THREE.Mesh(
+        new THREE.BoxGeometry(8.2, 4.6, 6.4),
+        new THREE.MeshStandardMaterial({ color: 0xc2b29b, roughness: 0.72, metalness: 0.18 })
+      );
+      eb2Nave.position.set(0, 2.3, 0);
+      eb2Group.add(eb2Nave);
+
+      const eb2Roof = new THREE.Mesh(
+        new THREE.BoxGeometry(8.6, 0.36, 6.8),
+        new THREE.MeshStandardMaterial({ color: 0x78716c, roughness: 0.65, metalness: 0.3 })
+      );
+      eb2Roof.position.set(0, 4.7, 0);
+      eb2Group.add(eb2Roof);
+
+      registerClickable(eb2Group, "eb2_building");
+      scene.add(eb2Group);
+
+      addFloatingLabel([eb2X, eb2Y + 5.5, eb2Z], "Estación EB-2 (668 m s.n.m.)", "102 L/s · 61,06 bar", "border-amber-400/50", "eb2_building");
+
+      // Machón Principal de Hormigón Armado en forma de "L" en la esquina NW (atrás-izquierda de EB-2)
+      const machonX = -68.8;
+      const machonZ = 0.6;
+      const machonY = getTerrainY(machonX, machonZ);
+      const machonGroup = new THREE.Group();
+      machonGroup.position.set(machonX, machonY, machonZ);
+
+      const machonArmWest = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.6, 4.8), MATS.concreteTranslucent);
+      machonArmWest.position.set(-0.6, 1.15, 0.8);
+      machonGroup.add(machonArmWest);
+
+      const machonArmNorth = new THREE.Mesh(new THREE.BoxGeometry(5.6, 2.6, 2.6), MATS.concreteTranslucent);
+      machonArmNorth.position.set(0.6, 1.15, -0.6);
+      machonGroup.add(machonArmNorth);
+
+      registerClickable(machonGroup, "eb2_building");
+      scene.add(machonGroup);
+
+      addFloatingLabel([machonX - 0.5, machonY + 3.1, machonZ - 0.6], "Machón Principal en 'L'", "Codo interior Ø18\" → Reducción 12 ¾\"", "border-slate-400/60", "eb2_building");
+
+      // Recorrido línea amarilla desde EB-2 -> interior del machón en "L" (más delgada adentro) -> salida al Este
+      const pipeMainY = getTerrainY(-60.0, 0.0) + 0.9;
+      const ptEb2Out = [eb2X - 4.1, pipeMainY, 2.2];
+      const ptMachonTurn1 = [-68.4, pipeMainY, 2.2];
+      const ptMachonTurn2 = [-68.4, pipeMainY, 0.0];
+      const ptMachonEastFace = [-65.4, pipeMainY, 0.0];
+      const ptReducer18to12End = [-62.2, pipeMainY, 0.0];
+      const ptHeadSplit = [-51.8, pipeMainY, 0.0];
+
+      // Carrete amarillo saliendo de EB-2 hacia el machón
+      buildCylinderSegment(ptEb2Out, [-67.2, pipeMainY, 2.2], 0.36, 0.36, MATS.yellowLine, "eb2_building");
+
+      // Tramo interior delgado dentro del machón en "L" (giro de 90° hacia el Este)
+      const innerMachonCurve = buildTubeFromPoints(
+        [
+          [-67.2, pipeMainY, 2.2],
+          ptMachonTurn1,
+          ptMachonTurn2,
+          ptMachonEastFace
+        ],
+        0.18,
+        MATS.yellowLine,
+        "eb2_building"
+      );
+      flowCurves.eb2_to_machon = innerMachonCurve.curve;
+
+      // Salida Ø18" del machón -> Reducción explícita Ø18" a Ø12 ¾" (marcada con X)
+      buildCylinderSegment(ptMachonEastFace, [-64.0, pipeMainY, 0.0], 0.36, 0.36, MATS.yellowLine, "eb2_building");
+      buildCylinderSegment([-64.0, pipeMainY, 0.0], ptReducer18to12End, 0.36, 0.25, MATS.reducerMetal, "eb2_building");
+      addFloatingLabel([-63.1, pipeMainY + 1.45, 0.0], "Reducción 18\" → 12 ¾\"", "Salida Machón en 'L'", "border-slate-300/60", "eb2_building");
+
+      // --- 6.2 TK Agua Mar EB-2 (450 m³) desplazado más al Este ---
+      const tkX = -53.5;
+      const tkZ = -10.8;
+      const tkY = getTerrainY(tkX, tkZ);
+      const tkRadius = 4.6;
+      const tkHeight = 6.2;
+
+      const tkGroup = new THREE.Group();
+      tkGroup.position.set(tkX, tkY, tkZ);
+
+      const tkBody = new THREE.Mesh(
+        new THREE.CylinderGeometry(tkRadius, tkRadius, tkHeight, 36, 1, true),
+        new THREE.MeshStandardMaterial({
+          color: 0x0d9488,
+          roughness: 0.38,
+          metalness: 0.42,
+          transparent: true,
+          opacity: 0.46,
+          side: THREE.DoubleSide
+        })
+      );
+      tkBody.position.y = tkHeight / 2;
+      tkGroup.add(tkBody);
+
+      const tkRim = new THREE.Mesh(
+        new THREE.TorusGeometry(tkRadius, 0.15, 10, 36),
+        new THREE.MeshStandardMaterial({ color: 0x99f6e4, roughness: 0.3, metalness: 0.6 })
+      );
+      tkRim.rotation.x = Math.PI / 2;
+      tkRim.position.y = tkHeight;
+      tkGroup.add(tkRim);
+
+      const tkWaterMesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(tkRadius - 0.18, tkRadius - 0.18, tkHeight - 0.25, 32),
+        MATS.waterClear
+      );
+      tkWaterMesh.position.y = (tkHeight - 0.25) * 0.36;
+      tkGroup.add(tkWaterMesh);
+
+      const mark30 = new THREE.Mesh(
+        new THREE.TorusGeometry(tkRadius + 0.06, 0.08, 8, 36),
+        new THREE.MeshBasicMaterial({ color: 0xfacc15 })
+      );
+      mark30.rotation.x = Math.PI / 2;
+      mark30.position.y = (tkHeight - 0.25) * 0.30;
+      tkGroup.add(mark30);
+
+      registerClickable(tkGroup, "tk_450");
+      scene.add(tkGroup);
+
+      addFloatingLabel([tkX, tkY + tkHeight + 0.8, tkZ], "TK Agua Mar EB-2 (450 m³)", "Meta pre-parada: 30% (~135 m³)", "border-teal-400/60", "tk_450");
+
+      // --- 6.3 Línea Verde (Llenado EB-1 [54 m] -> Quiebre Junín -> Acantilado 1,68 km -> TK EB-2 [668 m]), Línea Roja y Bypass Naranja ---
+      const manifoldY = tkY + 0.65;
+
+      // Codo de "Junín" al pie norte del acantilado antes de subir recto hacia el Este (como en Google Earth)
+      const juninElbowX = -91.5;
+      const juninElbowZ = -13.5;
+      const juninElbowY = getTerrainY(juninElbowX, juninElbowZ);
+
+      addFloatingLabel([juninElbowX - 1.5, juninElbowY + 2.2, juninElbowZ - 1.2], "Quiebre Costero Junín", "Giro ~90° hacia subida acantilado", "border-lime-400/50", "eb1_station");
+
+      const greenBaseNode = [tkX - tkRadius - 0.8, manifoldY, tkZ];
+      const greenFeed = buildTubeFromPoints(
+        [
+          [eb1X + 2.2, eb1Y + 0.8, eb1Z - 1.5],
+          [-94.5, getTerrainY(-94.5, -5.0) + 0.4, -5.0],
+          [juninElbowX, juninElbowY + 0.45, juninElbowZ],
+          [-83.0, getTerrainY(-83.0, -13.5) + 0.48, -13.5],
+          [-75.0, getTerrainY(-75.0, -13.5) + 0.5, -13.5],
+          [-66.5, getTerrainY(-66.5, -13.5) + 0.52, -13.5],
+          [-62.5, getTerrainY(-62.5, -11.4) + 0.55, -11.4],
+          greenBaseNode,
+          [tkX - tkRadius - 0.5, tkY + tkHeight - 0.45, tkZ],
+          [tkX - tkRadius + 0.2, tkY + tkHeight - 0.45, tkZ]
+        ],
+        0.27,
+        MATS.greenLine,
+        "line_green"
+      );
+      flowCurves.eb1_to_tk = greenFeed.curve;
+      addFloatingLabel([-77.5, getTerrainY(-77.5, -13.5) + 2.4, -13.5], "Impulsión EB-1 → TK EB-2", "1,68 km · 54 m → 668 m (+627 m)", "border-lime-400/60", "eb1_station");
+
+      const redMidNode = [-59.5, manifoldY, -4.6];
+      const redSuction = buildTubeFromPoints(
+        [
+          [tkX - 1.2, manifoldY, tkZ + tkRadius - 0.25],
+          redMidNode,
+          [eb2X + 1.5, eb2Y + 0.85, eb2Z - 3.2]
+        ],
+        0.30,
+        MATS.redLine,
+        "line_red"
+      );
+      flowCurves.tk_to_eb2 = redSuction.curve;
+
+      // Línea Naranja de Bypass conectando el pie de la línea verde con la línea roja de succión
+      buildTubeFromPoints(
+        [
+          greenBaseNode,
+          [-59.2, manifoldY + 0.35, -7.8],
+          redMidNode
+        ],
+        0.20,
+        MATS.orangeBypass,
+        "line_bypass"
+      );
+      buildValve([-59.2, manifoldY + 0.35, -7.8], 0.24, "bypass_tk", "line_bypass", "z");
+      addFloatingLabel([-59.2, manifoldY + 1.85, -7.8], "Bypass Naranja", "Conecta llenado verde y succión roja", "border-orange-400/60", "line_bypass");
+
+      // --- 6.4 Empalme Cabecera EB-2 (KM 0+020) — Pieza "Y" Ø16" compacta y válvulas #600 próximas ---
+      const zLine2 = 4.2;
+      const pValve12Head = [-48.2, pipeMainY, 0.0];
+      const pValve16Head = [-48.2, pipeMainY, zLine2];
+      const pBranch12End = [-45.8, pipeMainY, 0.0];
+      const pBranch16End = [-45.8, pipeMainY, zLine2];
+
+      // Grupo A: Configuración previa (Continuidad recta Ø12¾" desde reducción salida machón)
+      const headExistingGroup = new THREE.Group();
+      const exCont = buildCylinderSegment(ptReducer18to12End, pBranch12End, 0.25, 0.25, MATS.yellowLine, "head_y_16", headExistingGroup);
+      headExistingGroup.add(exCont);
+      scene.add(headExistingGroup);
+
+      buildValve([-49.5, pipeMainY, 0.0], 0.30, "existing_1275", "head_y_16", "x");
+
+      // Grupo B: Nuevo montaje compacto (Reducción 18"->16" + Pieza "Y" Ø16" + Válvulas #600 próximas)
+      const headNewGroup = new THREE.Group();
+      buildCylinderSegment(ptMachonEastFace, [-53.6, pipeMainY, 0.0], 0.36, 0.36, MATS.yellowLine, "head_y_16", headNewGroup);
+      buildCylinderSegment([-53.6, pipeMainY, 0.0], ptHeadSplit, 0.36, 0.31, MATS.reducerMetal, "head_y_16", headNewGroup);
+
+      const yBody16 = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.34, 1.0, 18), MATS.ySpecial);
+      yBody16.rotation.z = Math.PI / 2;
+      yBody16.position.set(...ptHeadSplit);
+      registerClickable(yBody16, "head_y_16");
+      headNewGroup.add(yBody16);
+
+      // Ramal 12 ¾" (amarillo) y ramal 16" (azul) compactos hacia sus válvulas #600
+      buildCylinderSegment(ptHeadSplit, [-49.1, pipeMainY, 0.0], 0.31, 0.25, MATS.ySpecial, "head_y_16", headNewGroup);
+      buildCylinderSegment([-49.1, pipeMainY, 0.0], pBranch12End, 0.25, 0.25, MATS.yellowLine, "head_y_16", headNewGroup);
+
+      buildCylinderSegment(ptHeadSplit, [-49.1, pipeMainY, zLine2], 0.31, 0.31, MATS.ySpecial, "head_y_16", headNewGroup);
+      buildCylinderSegment([-49.1, pipeMainY, zLine2], pBranch16End, 0.31, 0.31, MATS.blueLine, "head_y_16", headNewGroup);
+      scene.add(headNewGroup);
+
+      buildValve(pValve12Head, 0.31, "head_1275_600", "head_y_16", "x");
+      buildValve(pValve16Head, 0.34, "head_16_600", "head_y_16", "x");
+
+      // Curva continua de flujo desde salida del machón hasta inicio de Línea 1
+      flowCurves.machon_to_head = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(...ptMachonEastFace),
+        new THREE.Vector3(-58.0, pipeMainY, 0.0),
+        new THREE.Vector3(...ptHeadSplit),
+        new THREE.Vector3(...pBranch12End)
+      ]);
+
+      addFloatingLabel([ptHeadSplit[0] + 1.2, pipeMainY + 2.3, 1.5], "Cabecera EB-2 (KM 0+020)", "Pieza 'Y' Ø16\" compacta + Válv. #600", "border-orange-400/60", "head_y_16");
+
+      // --- 6.5 Cámaras de Hormigón Armado Venteo N°1 (KM 0+171) y Venteo N°2 (KM 0+420), T 10" y Piscina ---
+      const v1X = -26.0;
+      const v2X = -6.0;
+      const tValveX = -14.0;
+
+      // Cámara abierta Venteo N°1 (con válvula volante + cabezal superior de venteo)
+      const v1PipeY = getTerrainY(v1X, 0) + 0.65;
+      buildConcreteVentChamber([v1X, v1PipeY, 0], "venteo_1", true, "venteo_1_valve");
+      addFloatingLabel([v1X, v1PipeY + 2.4, 0], "Cámara Venteo N°1 (KM 0+171)", "H.A. Abierta + Volante + Venteo", "border-amber-400/50", "venteo_1");
+
+      // Cámara abierta Venteo N°2 (sin cabezal de venteo; válvula volante acoplada a línea rosada HDPE)
+      const v2PipeY = getTerrainY(v2X, 0) + 0.65;
+      buildConcreteVentChamber([v2X, v2PipeY, 0], "venteo_2", false, "venteo_2_valve");
+      addFloatingLabel([v2X, v2PipeY + 2.4, 0], "Cámara Venteo N°2 (KM 0+420)", "H.A. + Volante + Drenaje Rosado", "border-pink-400/60", "venteo_2");
+
+      // Línea Rosada HDPE desde salida vertical de válvula en cámara Venteo N°2 hacia corona superior del TK
+      const pinkDrainCurve = buildTubeFromPoints(
+        [
+          [v2X, v2PipeY + 1.2, 0.0],
+          [v2X, v2PipeY + 1.2, -3.4],
+          [tValveX, getTerrainY(tValveX, -3.4) + 0.75, -3.4],
+          [v1X, getTerrainY(v1X, -3.4) + 0.7, -3.4],
+          [-42.0, getTerrainY(-42.0, -5.0) + 0.65, -5.0],
+          [tkX + tkRadius + 0.6, tkY + 0.7, tkZ + 1.2],
+          [tkX + tkRadius + 0.4, tkY + tkHeight - 0.3, tkZ + 1.2],
+          [tkX + tkRadius - 0.3, tkY + tkHeight - 0.3, tkZ + 1.2]
+        ],
+        0.24,
+        MATS.pinkLine,
+        "line_pink"
+      );
+      flowCurves.drain_v2_to_tk = pinkDrainCurve.curve;
+
+      // Derivación en "T" + Válvula Mariposa 10" (87 m bajo Venteo N°2) hacia Piscina Excavada en Tierra (Sur)
+      const tY = getTerrainY(tValveX, -3.4);
+      const tJunction = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 1.1, 14), MATS.hdpeBlack);
+      tJunction.rotation.x = Math.PI / 2;
+      tJunction.position.set(tValveX, tY + 0.75, -2.8);
+      registerClickable(tJunction, "butterfly_t_pond");
+      scene.add(tJunction);
+
+      buildValve([tValveX, tY + 0.75, -1.7], 0.30, "butterfly_10", "butterfly_t_pond", "z");
+      addFloatingLabel([tValveX, tY + 2.2, -1.7], "T + Válvula Mariposa 10\"", "87 m bajo V-2 · Descarga libre", "border-pink-400/60", "butterfly_t_pond");
+
+      // Piscina de Drenaje excavada en tierra con pretiles perimetrales (Lado Sur)
+      const pondX = -17.5;
+      const pondZ = 15.0;
+      const pondY = getTerrainY(pondX, pondZ);
+      const pondGroup = new THREE.Group();
+      pondGroup.position.set(pondX, pondY, pondZ);
+
+      const wallFront = new THREE.Mesh(new THREE.BoxGeometry(10.5, 1.25, 1.3), MATS.earthBerm);
+      wallFront.position.set(0, 0.5, 4.2);
+      const wallBack = new THREE.Mesh(new THREE.BoxGeometry(10.5, 1.25, 1.3), MATS.earthBerm);
+      wallBack.position.set(0, 0.5, -4.2);
+      const wallLeft = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.25, 8.4), MATS.earthBerm);
+      wallLeft.position.set(-4.6, 0.5, 0);
+      const wallRight = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.25, 8.4), MATS.earthBerm);
+      wallRight.position.set(4.6, 0.5, 0);
+      pondGroup.add(wallFront, wallBack, wallLeft, wallRight);
+
+      const pondWaterMesh = new THREE.Mesh(new THREE.BoxGeometry(8.0, 0.85, 6.8), MATS.waterClear);
+      pondWaterMesh.position.set(0, 0.4, 0);
+      pondGroup.add(pondWaterMesh);
+
+      registerClickable(pondGroup, "butterfly_t_pond");
+      scene.add(pondGroup);
+
+      addFloatingLabel([pondX, pondY + 1.8, pondZ], "Piscina Drenaje (Tierra)", "Escurrimiento natural desde T 10\"", "border-sky-400/50", "butterfly_t_pond");
+
+      const surfaceRunoff = buildTubeFromPoints(
+        [
+          [tValveX, tY + 0.6, -1.2],
+          [-15.2, getTerrainY(-15.2, 5.5) + 0.2, 5.5],
+          [pondX, pondY + 0.6, pondZ - 3.2]
+        ],
+        0.15,
+        MATS.waterClear,
+        "butterfly_t_pond"
+      );
+      flowCurves.drain_t_to_pond = surfaceRunoff.curve;
+
+      // --- 6.6 Atravieso Vial Ruta A-514 (KM 0+854 · Cota 688 m s.n.m.) ---
+      const crossX = 4.0;
+      const crossY = getTerrainY(crossX, 2.7);
+      const roadGroup = new THREE.Group();
+      roadGroup.position.set(crossX, crossY, 2.7);
+
+      const roadAsphalt = new THREE.Mesh(
+        new THREE.BoxGeometry(4.4, 0.16, 32),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85 })
+      );
+      roadAsphalt.position.set(0, 0.08, 0);
+      roadGroup.add(roadAsphalt);
+
+      const roadAxisLine = new THREE.Mesh(
+        new THREE.BoxGeometry(0.16, 0.18, 31.2),
+        new THREE.MeshBasicMaterial({ color: 0xfacc15 })
+      );
+      roadAxisLine.position.set(0, 0.09, 0);
+      roadGroup.add(roadAxisLine);
+      registerClickable(roadGroup, "crossing_a514");
+      scene.add(roadGroup);
+
+      // Grupo dinámico del Paso 5: Encamisados (casings) + 4 Bases de H.A. + 4 Válvulas exteriores
+      const crossingA514Group = new THREE.Group();
+      crossingA514Group.position.set(crossX, crossY, 0);
+
+      const yL1Cross = getTerrainY(crossX, 0) - crossY + 0.72;
+      const yL2Cross = getTerrainY(crossX, zLine2) - crossY + 0.72;
+
+      const casingL1 = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 7.6, 18), MATS.casingSteel);
+      casingL1.rotation.z = Math.PI / 2;
+      casingL1.position.set(0, yL1Cross, 0.0);
+      crossingA514Group.add(casingL1);
+
+      const casingL2 = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.48, 7.6, 18), MATS.casingSteel);
+      casingL2.rotation.z = Math.PI / 2;
+      casingL2.position.set(0, yL2Cross, zLine2);
+      crossingA514Group.add(casingL2);
+
+      [
+        [-3.6, yL1Cross, 0.0],
+        [3.6, yL1Cross, 0.0],
+        [-3.6, yL2Cross, zLine2],
+        [3.6, yL2Cross, zLine2]
+      ].forEach(([bx, by, bz]) => {
+        const supportBase = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.35, 1.5), MATS.concrete);
+        supportBase.position.set(bx, by - 0.15, bz);
+        crossingA514Group.add(supportBase);
+      });
+
+      registerClickable(crossingA514Group, "crossing_a514");
+      scene.add(crossingA514Group);
+
+      buildValve([crossX - 4.9, getTerrainY(crossX - 4.9, 0) + 0.72, 0.0], 0.27, "crossing_l1_w", "crossing_a514", "x");
+      buildValve([crossX + 4.9, getTerrainY(crossX + 4.9, 0) + 0.72, 0.0], 0.27, "crossing_l1_e", "crossing_a514", "x");
+      buildValve([crossX - 4.9, getTerrainY(crossX - 4.9, zLine2) + 0.72, zLine2], 0.30, "crossing_l2_w", "crossing_a514", "x");
+      buildValve([crossX + 4.9, getTerrainY(crossX + 4.9, zLine2) + 0.72, zLine2], 0.30, "crossing_l2_e", "crossing_a514", "x");
+
+      addFloatingLabel([crossX, crossY + 2.4, 2.7], "Atravieso Ruta A-514 (688 m s.n.m.)", "Encamisados + Bases H.A. + Válv. Extremos", "border-purple-400/70", "crossing_a514", true);
+
+      // --- 6.7 Trazado Línea 1 (Amarilla, z = 0) y Línea 2 Nueva (Azul, lado SUR z = +4.2) ---
+      const km2500X = 18.0;
+      const km7500X = 41.0;
+
+      const line1MainCurve = buildTubeFromPoints(
+        [
+          pBranch12End,
+          [v1X, v1PipeY, 0.0],
+          [v2X, v2PipeY, 0.0],
+          [crossX, getTerrainY(crossX, 0) + 0.72, 0.0],
+          [km2500X, getTerrainY(km2500X, 0) + 0.9, 0.0],
+          [km7500X, getTerrainY(km7500X, 0) + 0.9, 0.0]
+        ],
+        0.25,
+        MATS.yellowLine,
+        "line_yellow"
+      );
+      flowCurves.line1_main = line1MainCurve.curve;
+
+      const line2MainCurve = buildTubeFromPoints(
+        [
+          pBranch16End,
+          [v1X, getTerrainY(v1X, zLine2) + 0.72, zLine2],
+          [v2X, getTerrainY(v2X, zLine2) + 0.72, zLine2],
+          [crossX, getTerrainY(crossX, zLine2) + 0.72, zLine2],
+          [km2500X, getTerrainY(km2500X, zLine2) + 0.9, zLine2],
+          [km7500X, getTerrainY(km7500X, zLine2) + 0.9, zLine2]
+        ],
+        0.31,
+        MATS.blueLine,
+        "line_blue"
+      );
+      flowCurves.line2_main = line2MainCurve.curve;
+
+      const red2500Y = getTerrainY(km2500X, zLine2) + 0.9;
+      const red2500Mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.32, 1.2, 18), MATS.reducerMetal);
+      red2500Mesh.rotation.z = Math.PI / 2;
+      red2500Mesh.position.set(km2500X, red2500Y, zLine2);
+      registerClickable(red2500Mesh, "km2500_red");
+      scene.add(red2500Mesh);
+      addFloatingLabel([km2500X, red2500Y + 1.6, zLine2], "Reducción KM 2+500", "Ø16\" → Ø14\" (Instalada)", "border-sky-400/50", "km2500_red");
+
+      // --- 6.8 Cumbre / Punto Más Alto (KM 9+800 · Cota 1.212 m s.n.m.) ---
+      const summitX = 27.5;
+      const summitZ = -7.2;
+      const summitY = getTerrainY(summitX, summitZ);
+      const summitGroup = new THREE.Group();
+      summitGroup.position.set(summitX, summitY, summitZ);
+
+      const towerColumn = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.40, 4.0, 18), MATS.hdpeBlack);
+      towerColumn.position.y = 2.0;
+      summitGroup.add(towerColumn);
+
+      [-3.4, -1.2, 1.2, 3.4].forEach((offsetX) => {
+        const auxV = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.16, 0.18, 1.15, 12),
+          new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.35 })
+        );
+        auxV.position.set(offsetX, 0.58, 0);
+        summitGroup.add(auxV);
+      });
+
+      registerClickable(summitGroup, "summit_km9800");
+      scene.add(summitGroup);
+
+      buildValve([summitX, summitY + 4.0, summitZ], 0.34, "summit_tower", "summit_km9800", "y");
+      addFloatingLabel([summitX, summitY + 5.1, summitZ], "Cumbre KM 9+800 (1.212 m s.n.m.)", "Vol. 755,3 m³ · Torre 12\" + PVC 5A–5D", "border-amber-400/60", "summit_km9800");
+
+      buildTubeFromPoints(
+        [
+          [summitX, getTerrainY(summitX, 0) + 0.9, 0.0],
+          [summitX, summitY + 0.65, summitZ]
+        ],
+        0.23,
+        MATS.yellowLine,
+        "summit_km9800"
+      );
+
+      flowCurves.air_summit_in = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(summitX, summitY + 4.4, summitZ),
+        new THREE.Vector3(summitX, summitY + 0.65, summitZ),
+        new THREE.Vector3(summitX, getTerrainY(summitX, 0) + 0.9, 0.0)
+      ]);
+
+      // --- 6.9 Empalme Terminal KM 7+500 ("Y" Ø14") con Válvulas #300 Alineadas en Carretes Rectos ---
+      const termPipeY = getTerrainY(km7500X, 0) + 0.9;
+      const pTermSpool12End = [km7500X + 3.4, termPipeY, 0.0];
+      const pTermSpool14End = [km7500X + 3.4, termPipeY, zLine2];
+      const pTermY14 = [km7500X + 6.4, termPipeY, zLine2 * 0.5];
+      const pChinquiEnd = [67.0, getTerrainY(67.0, zLine2 * 0.5) + 0.9, zLine2 * 0.5];
+
+      const termExistingGroup = new THREE.Group();
+      const termDirect = buildCylinderSegment([km7500X, termPipeY, 0], pTermY14, 0.25, 0.25, MATS.yellowLine, "terminal_y_14", termExistingGroup);
+      termExistingGroup.add(termDirect);
+      scene.add(termExistingGroup);
+
+      const termNewGroup = new THREE.Group();
+      buildCylinderSegment([km7500X, termPipeY, 0.0], pTermSpool12End, 0.25, 0.25, MATS.yellowLine, "terminal_y_14", termNewGroup);
+      buildCylinderSegment(pTermSpool12End, pTermY14, 0.25, 0.28, MATS.reducerMetal, "terminal_y_14", termNewGroup);
+
+      buildCylinderSegment([km7500X, termPipeY, zLine2], pTermSpool14End, 0.27, 0.27, MATS.blueLine, "terminal_y_14", termNewGroup);
+      buildCylinderSegment(pTermSpool14End, pTermY14, 0.27, 0.28, MATS.ySpecial, "terminal_y_14", termNewGroup);
+
+      const yBody14 = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.30, 1.35, 18), MATS.ySpecial);
+      yBody14.rotation.z = Math.PI / 2;
+      yBody14.position.set(...pTermY14);
+      registerClickable(yBody14, "terminal_y_14");
+      termNewGroup.add(yBody14);
+      scene.add(termNewGroup);
+
+      buildValve([km7500X + 1.6, termPipeY, 0.0], 0.29, "term_1275_300", "terminal_y_14", "x");
+      buildValve([km7500X + 1.6, termPipeY, zLine2], 0.30, "term_14_300", "terminal_y_14", "x");
+
+      addFloatingLabel([pTermY14[0], pTermY14[1] + 2.3, pTermY14[2]], "Empalme KM 7+500", "Válv. #300 + Pieza 'Y' Ø14\" → HDPE", "border-orange-400/60", "terminal_y_14");
+
+      const toChinquiCurve = buildTubeFromPoints([pTermY14, pChinquiEnd], 0.26, MATS.yellowLine, "line_yellow");
+      flowCurves.line1_to_chinqui = toChinquiCurve.curve;
+
+      const chinquiPool = new THREE.Mesh(
+        new THREE.BoxGeometry(5.5, 1.5, 5.5),
+        new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.25, metalness: 0.2 })
+      );
+      chinquiPool.position.set(70.5, getTerrainY(70.5, 2.7) + 0.65, 2.7);
+      registerClickable(chinquiPool, "line_yellow");
+      scene.add(chinquiPool);
+      addFloatingLabel([70.5, chinquiPool.position.y + 1.6, 2.7], "Piscina Chinqui (1.145 m s.n.m.)", "KM 31+400 · Distancia desde EB-2: 31,4 km", "border-sky-400/60", "line_yellow");
+
+      // =========================================================================
+      // 7. PARTÍCULAS ANIMADAS DE FLUJO HIDRÁULICO Y AIREACIÓN EN TODO EL TRAZADO
+      // =========================================================================
+      const pGeoSmall = new THREE.SphereGeometry(0.24, 12, 12);
+      const pGeoBrightCyan = new THREE.SphereGeometry(0.32, 14, 14);
+      const cyanFlowMat = new THREE.MeshBasicMaterial({ color: 0x00f0ff });
+
+      Object.entries(flowCurves).forEach(([key, curve]) => {
+        const isAir = key === "air_summit_in";
+        const isPink = key === "drain_v2_to_tk" || key === "drain_t_to_pond";
+        const isPrimaryWater =
+          key === "sea_to_eb0" ||
+          key === "eb0_to_eb1" ||
+          key === "eb1_to_tk" ||
+          key === "tk_to_eb2" ||
+          key === "machon_to_head" ||
+          key === "line1_main" ||
+          key === "line1_to_chinqui";
+
+        const pColor = isAir ? 0xfef08a : isPink ? 0xf472b6 : 0x00f0ff;
+        const pMat = isPrimaryWater ? cyanFlowMat : new THREE.MeshBasicMaterial({ color: pColor });
+        const geo = isPrimaryWater ? pGeoBrightCyan : pGeoSmall;
+        const count =
+          key === "line1_main" ? 36 :
+          key === "line2_main" ? 30 :
+          key === "eb1_to_tk" ? 28 :
+          key === "line1_to_chinqui" ? 20 :
+          key === "eb0_to_eb1" ? 20 :
+          key === "drain_v2_to_tk" ? 20 :
+          key === "machon_to_head" ? 14 :
+          key === "tk_to_eb2" ? 12 :
+          key === "sea_to_eb0" ? 10 : 12;
+
+        for (let i = 0; i < count; i++) {
+          const mesh = new THREE.Mesh(geo, pMat);
+          scene.add(mesh);
+          flowParticles.push({
+            key,
+            mesh,
+            curve,
+            offset: i / count,
+            speed: isAir ? 0.25 : 0.28
+          });
+        }
+      });
+
+      // =========================================================================
+      // 8. CONTROLES ORBITALES SUAVES (MOUSE + TÁCTIL) Y RAYCASTING
+      // =========================================================================
+      const camCtrl = {
+        target: new THREE.Vector3(...CAMERA_PRESETS.overview.target),
+        desiredPos: new THREE.Vector3(...CAMERA_PRESETS.overview.pos),
+        desiredTarget: new THREE.Vector3(...CAMERA_PRESETS.overview.target),
+        dragging: false,
+        mode: "orbit",
+        prevX: 0,
+        prevY: 0,
+        spherical: new THREE.Spherical(),
+        manualOverride: false
+      };
+
+      function syncSpherical() {
+        camCtrl.spherical.setFromVector3(camera.position.clone().sub(camCtrl.target));
+      }
+      syncSpherical();
+
+      function focusCamera(presetKey) {
+        const preset = CAMERA_PRESETS[presetKey];
+        if (!preset) return;
+        camCtrl.desiredPos.set(...preset.pos);
+        camCtrl.desiredTarget.set(...preset.target);
+        camCtrl.manualOverride = false;
+
+        document.querySelectorAll(".cam-btn").forEach((btn) => {
+          const active = btn.dataset.cam === presetKey;
+          btn.className = active
+            ? "cam-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-sky-500/25 text-sky-200 border border-sky-400 transition"
+            : "cam-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800/90 text-slate-200 border border-slate-700 hover:bg-slate-700 transition";
+        });
+      }
+
+      let pointerDownPos = { x: 0, y: 0 };
+      canvas.addEventListener("pointerdown", (e) => {
+        camCtrl.dragging = true;
+        camCtrl.manualOverride = true;
+        camCtrl.prevX = e.clientX;
+        camCtrl.prevY = e.clientY;
+        pointerDownPos = { x: e.clientX, y: e.clientY };
+        camCtrl.mode = e.button === 2 || e.shiftKey ? "pan" : "orbit";
+      });
+
+      window.addEventListener("pointerup", () => {
+        camCtrl.dragging = false;
+      });
+
+      window.addEventListener("pointermove", (e) => {
+        if (!camCtrl.dragging) return;
+        const dx = e.clientX - camCtrl.prevX;
+        const dy = e.clientY - camCtrl.prevY;
+        camCtrl.prevX = e.clientX;
+        camCtrl.prevY = e.clientY;
+
+        if (camCtrl.mode === "orbit") {
+          syncSpherical();
+          camCtrl.spherical.theta -= dx * 0.006;
+          camCtrl.spherical.phi = THREE.MathUtils.clamp(camCtrl.spherical.phi - dy * 0.006, 0.14, Math.PI * 0.485);
+          camera.position.copy(camCtrl.target).add(new THREE.Vector3().setFromSpherical(camCtrl.spherical));
+          camCtrl.desiredPos.copy(camera.position);
+        } else {
+          const right = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 0);
+          const up = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 1);
+          const factor = camera.position.distanceTo(camCtrl.target) * 0.0014;
+          const delta = right.multiplyScalar(-dx * factor).add(up.multiplyScalar(dy * factor));
+          camCtrl.target.add(delta);
+          camera.position.add(delta);
+          camCtrl.desiredTarget.copy(camCtrl.target);
+          camCtrl.desiredPos.copy(camera.position);
+        }
+      });
+
+      canvas.addEventListener(
+        "wheel",
+        (e) => {
+          e.preventDefault();
+          camCtrl.manualOverride = true;
+          syncSpherical();
+          camCtrl.spherical.radius = THREE.MathUtils.clamp(
+            camCtrl.spherical.radius * (e.deltaY > 0 ? 1.09 : 0.91),
+            8,
+            230
+          );
+          camera.position.copy(camCtrl.target).add(new THREE.Vector3().setFromSpherical(camCtrl.spherical));
+          camCtrl.desiredPos.copy(camera.position);
+        },
+        { passive: false }
+      );
+
+      canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+
+      const raycaster = new THREE.Raycaster();
+      const pointerNdc = new THREE.Vector2();
+
+      canvas.addEventListener("pointerup", (e) => {
+        if (Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y) > 6) return;
+        const rect = canvas.getBoundingClientRect();
+        pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        pointerNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(pointerNdc, camera);
+        const hits = raycaster.intersectObjects(clickableObjects, false);
+        if (hits.length > 0 && hits[0].object.userData.infoKey) {
+          selectComponent(hits[0].object.userData.infoKey);
+        }
+      });
+
+      // =========================================================================
+      // 9. SINCRONIZACIÓN DE ESTADO UI Y ANIMACIÓN DE NIVELES / VÁLVULAS
+      // =========================================================================
+      let activeStep = 0;
+      let selectedInfoKey = "tk_450";
+      let targetTkLevel = 0.72;
+      let targetPondLevel = 0.04;
+
+      const toastEl = document.getElementById("toast-banner");
+      let toastTimeout = null;
+      function showToast(text) {
+        toastEl.textContent = text;
+        toastEl.classList.remove("opacity-0");
+        toastEl.classList.add("opacity-100");
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => {
+          toastEl.classList.remove("opacity-100");
+          toastEl.classList.add("opacity-0");
+        }, 2300);
+      }
+
+      function selectComponent(key) {
+        selectedInfoKey = key;
+        const info = COMPONENT_INFO[key];
+        if (!info) return;
+
+        document.getElementById("comp-name").textContent = info.name;
+        document.getElementById("comp-specs").textContent = info.specs;
+        document.getElementById("comp-notes").textContent = info.notes;
+
+        const stepData = STEPS_DATA[activeStep];
+        let badgeTxt = stepData.badge;
+        let badgeStyle = "bg-sky-500/15 text-sky-300 border-sky-500/30";
+
+        if (key === "head_y_16") {
+          badgeTxt = stepData.valves.head_1275_600.label;
+          badgeStyle =
+            stepData.valves.head_1275_600.state === "OPEN"
+              ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30"
+              : "bg-amber-500/15 text-amber-300 border-amber-500/30";
+        } else if (key === "terminal_y_14") {
+          badgeTxt = stepData.valves.term_1275_300.label;
+          badgeStyle =
+            stepData.valves.term_1275_300.state === "OPEN"
+              ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30"
+              : "bg-amber-500/15 text-amber-300 border-amber-500/30";
+        } else if (key === "butterfly_t_pond") {
+          badgeTxt = stepData.valves.butterfly_10.label;
+          badgeStyle =
+            stepData.valves.butterfly_10.state === "OPEN"
+              ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30"
+              : "bg-rose-500/15 text-rose-300 border-rose-500/30";
+        } else if (key === "summit_km9800") {
+          badgeTxt = stepData.valves.summit_tower.label;
+          badgeStyle =
+            stepData.valves.summit_tower.state === "OPEN"
+              ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30"
+              : "bg-rose-500/15 text-rose-300 border-rose-500/30";
+        } else if (key === "crossing_a514") {
+          badgeTxt = stepData.showCrossingA514 ? "EJECUTADO (PASO 5)" : "DIFERIDO A PASO 5";
+          badgeStyle = stepData.showCrossingA514
+            ? "bg-purple-500/20 text-purple-200 border-purple-400/50"
+            : "bg-slate-800 text-slate-300 border-slate-700";
+        }
+
+        const badgeEl = document.getElementById("comp-state");
+        badgeEl.textContent = badgeTxt;
+        badgeEl.className = `px-2 py-0.5 rounded text-[10px] font-mono-tech font-semibold border shrink-0 ${badgeStyle}`;
+      }
+
+      function applyStep(stepIndex) {
+        activeStep = Number(stepIndex);
+        const s = STEPS_DATA[activeStep];
+        if (!s) return;
+
+        document.getElementById("phase-time").textContent = s.time;
+        document.getElementById("phase-title").textContent = s.title;
+        document.getElementById("phase-summary").textContent = s.summary;
+        document.getElementById("tk-readout").textContent = s.tkReadout;
+        document.getElementById("tk-sub").textContent = s.tkSub;
+        document.getElementById("drain-readout").textContent = s.drainReadout;
+        document.getElementById("drain-sub").textContent = s.drainSub;
+        document.getElementById("chinqui-readout").textContent = s.chinquiReadout;
+        document.getElementById("chinqui-sub").textContent = s.chinquiSub;
+        document.getElementById("pond-readout").textContent = s.pondReadout;
+        document.getElementById("pond-sub").textContent = s.pondSub;
+
+        const pBadge = document.getElementById("phase-badge");
+        pBadge.textContent = s.badge;
+        pBadge.className = `px-2 py-0.5 rounded-full text-[10px] font-mono-tech font-semibold border shrink-0 ${s.badgeClass}`;
+
+        const listEl = document.getElementById("phase-checklist");
+        listEl.innerHTML = s.checklist.map((item) => `<li>${item}</li>`).join("");
+
+        targetTkLevel = s.tkLevel;
+        targetPondLevel = s.pondLevel;
+
+        headExistingGroup.visible = !s.showNewFittings;
+        headNewGroup.visible = s.showNewFittings;
+        termExistingGroup.visible = !s.showNewFittings;
+        termNewGroup.visible = s.showNewFittings;
+        crossingA514Group.visible = Boolean(s.showCrossingA514);
+
+        Object.entries(s.valves).forEach(([vKey, vCfg]) => {
+          const entry = valveEntries[vKey];
+          if (!entry) return;
+          const hidden = vCfg.state === "HIDDEN" || vCfg.state === "REMOVED";
+          entry.grp.visible = !hidden;
+          entry.bodyMat.color.setHex(vCfg.color);
+
+          if (hidden) {
+            entry.statusEl.style.display = "none";
+          } else {
+            entry.statusEl.style.display = "block";
+            const isOpen = vCfg.state === "OPEN";
+            entry.statusEl.innerHTML = isOpen
+              ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-mono-tech font-bold tracking-wide bg-emerald-950/90 text-emerald-300 border border-emerald-500/60 shadow">ABIERTA</span>`
+              : `<span class="px-1.5 py-0.5 rounded text-[9px] font-mono-tech font-bold tracking-wide bg-rose-950/90 text-rose-300 border border-rose-500/60 shadow">CERRADA</span>`;
+          }
+        });
+
+        flowParticles.forEach((p) => {
+          p.mesh.visible = s.activeFlows.includes(p.key);
+        });
+
+        if (activeStep === 5) {
+          focusCamera("crossing_514");
+          selectComponent("crossing_a514");
+        } else {
+          selectComponent(selectedInfoKey);
+        }
+
+        document.querySelectorAll(".step-btn").forEach((btn) => {
+          const current = Number(btn.dataset.step) === activeStep;
+          btn.className = current
+            ? "step-btn px-2 py-1.5 rounded-lg border text-[11px] text-left transition bg-sky-600/30 border-sky-400 text-white font-medium shadow-sm"
+            : "step-btn px-2 py-1.5 rounded-lg border text-[11px] text-left transition bg-slate-900/80 border-slate-700/80 text-slate-300 hover:bg-slate-800";
+        });
+
+        document.getElementById("prev-step-btn").disabled = activeStep === 0;
+        document.getElementById("next-step-btn").disabled = activeStep === 5;
+
+        showToast(`${s.title}`);
+      }
+
+      document.querySelectorAll(".step-btn").forEach((btn) => {
+        btn.addEventListener("click", () => applyStep(btn.dataset.step));
+      });
+      document.getElementById("prev-step-btn").addEventListener("click", () => {
+        if (activeStep > 0) applyStep(activeStep - 1);
+      });
+      document.getElementById("next-step-btn").addEventListener("click", () => {
+        if (activeStep < 5) applyStep(activeStep + 1);
+      });
+
+      document.querySelectorAll(".cam-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          focusCamera(btn.dataset.cam);
+          showToast(`Vista: ${btn.textContent.trim()}`);
+        });
+      });
+
+      const toggleLabelsBtn = document.getElementById("toggle-labels-btn");
+      toggleLabelsBtn.addEventListener("click", () => {
+        labelsVisible = !labelsVisible;
+        labelsLayer.style.display = labelsVisible ? "block" : "none";
+        toggleLabelsBtn.textContent = labelsVisible ? "Etiquetas: ON" : "Etiquetas: OFF";
+      });
+
+      const toggleHudBtn = document.getElementById("toggle-hud-btn");
+      const telemetryPanel = document.getElementById("telemetry-panel");
+      let hudOpen = true;
+      toggleHudBtn.addEventListener("click", () => {
+        hudOpen = !hudOpen;
+        telemetryPanel.classList.toggle("hidden", !hudOpen);
+      });
+
+      function onResize() {
+        const w = container.clientWidth || window.innerWidth;
+        const h = container.clientHeight || window.innerHeight;
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h, false);
+      }
+      window.addEventListener("resize", onResize);
+
+      // Proyección de etiquetas HTML y estados ABIERTA/CERRADA desde puntos 3D
+      const tempVec = new THREE.Vector3();
+      function updateProjectedLabels() {
+        const w = container.clientWidth;
+        const h = container.clientHeight;
+
+        if (labelsVisible) {
+          for (let i = 0; i < htmlLabels.length; i++) {
+            const item = htmlLabels[i];
+            if (item.onlyInStep5 && activeStep !== 5) {
+              item.el.style.opacity = "0";
+              item.el.style.pointerEvents = "none";
+              continue;
+            }
+            tempVec.copy(item.pos).project(camera);
+            const behindCamera = tempVec.z > 1;
+            if (behindCamera) {
+              item.el.style.opacity = "0";
+              item.el.style.pointerEvents = "none";
+            } else {
+              const sx = (tempVec.x * 0.5 + 0.5) * w;
+              const sy = (-tempVec.y * 0.5 + 0.5) * h;
+              item.el.style.left = `${sx}px`;
+              item.el.style.top = `${sy}px`;
+              item.el.style.opacity = "1";
+              item.el.style.pointerEvents = "auto";
+            }
+          }
+        }
+
+        Object.values(valveEntries).forEach((entry) => {
+          if (!entry.grp.visible) {
+            entry.statusEl.style.opacity = "0";
+            return;
+          }
+          tempVec.copy(entry.worldPos).project(camera);
+          if (tempVec.z > 1) {
+            entry.statusEl.style.opacity = "0";
+          } else {
+            const sx = (tempVec.x * 0.5 + 0.5) * w;
+            const sy = (-tempVec.y * 0.5 + 0.5) * h;
+            entry.statusEl.style.left = `${sx}px`;
+            entry.statusEl.style.top = `${sy}px`;
+            entry.statusEl.style.opacity = "1";
+          }
+        });
+      }
+
+      // =========================================================================
+      // 10. LOOP DE RENDERIZADO Y ANIMACIÓN CONTINUA
+      // =========================================================================
+      const clock = new THREE.Clock();
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const dt = Math.min(clock.getDelta(), 0.05);
+        const t = clock.getElapsedTime();
+
+        if (!camCtrl.manualOverride) {
+          camera.position.lerp(camCtrl.desiredPos, 1 - Math.exp(-5.0 * dt));
+          camCtrl.target.lerp(camCtrl.desiredTarget, 1 - Math.exp(-6.0 * dt));
+        }
+        camera.lookAt(camCtrl.target);
+
+        const ripple = activeStep === 2 ? Math.sin(t * 2.5) * 0.02 : 0;
+        const nextTk = THREE.MathUtils.lerp(tkWaterMesh.scale.y || 0.72, targetTkLevel + ripple, 1 - Math.exp(-2.8 * dt));
+        const clampedTk = THREE.MathUtils.clamp(nextTk, 0.1, 0.96);
+        const fullTkH = tkHeight - 0.25;
+        tkWaterMesh.scale.y = clampedTk;
+        tkWaterMesh.position.y = fullTkH * clampedTk * 0.5;
+
+        const nextPond = THREE.MathUtils.lerp(pondWaterMesh.scale.y || 0.05, targetPondLevel, 1 - Math.exp(-2.4 * dt));
+        const clampedPond = THREE.MathUtils.clamp(nextPond, 0.04, 0.95);
+        pondWaterMesh.scale.y = clampedPond;
+        pondWaterMesh.position.y = 0.85 * clampedPond * 0.5;
+
+        for (let i = 0; i < flowParticles.length; i++) {
+          const p = flowParticles[i];
+          if (!p.mesh.visible) continue;
+          p.offset = (p.offset + p.speed * dt) % 1;
+          p.mesh.position.copy(p.curve.getPointAt(p.offset));
+        }
+
+        renderer.render(scene, camera);
+        updateProjectedLabels();
+      }
+
+      window.onload = function () {
+        onResize();
+        applyStep(0);
+        selectComponent("tk_450");
+        animate();
+      };
+    })();
+  </script>
+</body>
+</html>
