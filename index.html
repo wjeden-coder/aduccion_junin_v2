@@ -86,6 +86,9 @@
               <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono-tech font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30">
                 PLANTA JUNÍN · CHINQUI
               </span>
+              <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono-tech font-bold bg-rose-950/90 text-rose-300 border border-rose-500/60 shadow">
+                Diseñado por: Werner Eden
+              </span>
               <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono-tech font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">
                 OPERACIÓN 05 FEB 2027
               </span>
@@ -98,7 +101,7 @@
             </h1>
           </div>
 
-          <div class="flex items-center gap-1.5">
+          <div class="flex items-center gap-1.5 shrink-0">
             <button
               id="toggle-labels-btn"
               type="button"
@@ -110,9 +113,10 @@
             <button
               id="toggle-hud-btn"
               type="button"
-              class="xl:hidden px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition"
+              class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-sky-500/20 text-sky-200 border border-sky-500/40 hover:bg-sky-500/30 transition"
+              title="Mostrar u ocultar panel lateral derecho"
             >
-              Panel
+              Panel: ON
             </button>
           </div>
         </div>
@@ -2053,6 +2057,10 @@
       toggleHudBtn.addEventListener("click", () => {
         hudOpen = !hudOpen;
         telemetryPanel.classList.toggle("hidden", !hudOpen);
+        toggleHudBtn.textContent = hudOpen ? "Panel: ON" : "Panel: OFF";
+        toggleHudBtn.className = hudOpen
+          ? "px-2.5 py-1.5 rounded-lg text-xs font-medium bg-sky-500/20 text-sky-200 border border-sky-500/40 hover:bg-sky-500/30 transition"
+          : "px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition";
       });
 
       function onResize() {
